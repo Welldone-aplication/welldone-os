@@ -4,7 +4,7 @@
 // e cole no lugar de COLE_A_APIKEY_AQUI (mantendo as aspas).
 // Essa chave não é segredo: quem protege os dados são o login e as regras do Firestore.
 export const firebaseConfig = {
-  apiKey: "COLE_A_APIKEY_AQUI",
+  apiKey: "AIzaSyCJZk5W1KmbWHWcCVp4fD4rFIyYFFk7lrk",
   authDomain: "welldone-os.firebaseapp.com",
   projectId: "welldone-os",
   storageBucket: "welldone-os.firebasestorage.app",
