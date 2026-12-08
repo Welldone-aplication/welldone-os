@@ -1086,7 +1086,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--ink);box-shadow:0 0 0
    ===================================================================== */
 @property --ang{syntax:'<angle>';inherits:false;initial-value:0deg}
 @keyframes ang{to{--ang:360deg}}
-body.nuvem .lg-demo,body.nuvem label[for=u-senha],body.nuvem label[for=u-senha]+.lg-pw{display:none}
+body.nuvem .lg-demo{display:none}
 body.arrastando .tcard,body.arrastando .col,body.arrastando .tile{transition:none!important;animation:none!important}
 body.arrastando .tcard::before,body.arrastando .tcard::after,body.arrastando .col .tcard:hover::before,body.arrastando .col .tcard:hover::after{display:none!important}
 body.arrastando .tcard:hover{transform:none!important;box-shadow:var(--sh1)}
@@ -4291,10 +4291,12 @@ function viewAtiv(){
 function viewAcesso(){
   var h='<h1>Acesso</h1><p class="sub">Quem usa o sistema e o que cada perfil vê.</p>';
   var reais=S.usuarios.filter(function(u){return !u.simulado}),nReal=reais.length;
-  h+='<div class="acnote"><b>'+(nReal===1?'Hoje só o '+esc(reais[0].nome)+' é uma pessoa real.':'Pessoas reais: '+reais.map(function(u){return esc(u.nome)+(u.cargo?' ('+esc(u.cargo)+')':'')}).join(' e ')+'.')+'</b><span>Cada pessoa entra com <b>usuário e senha</b>. Os perfis marcados como <em>Simulado</em> existem só para testar o que cada perfil enxerga. Neste protótipo o login é simulado (a senha fica só neste navegador). Na versão final, o gestor convida cada pessoa por e-mail e o login é seguro, feito no servidor.</span></div>';
+  var nvA=(window.WDcloud&&window.WDcloud.nuvem);
+  if(nvA)h+='<div class="acnote"><b>O gestor cria e tira os acessos por aqui.</b><span>Cada pessoa entra com <b>usuário e senha</b>. Em <em>Novo usuário</em> você define o usuário e a senha inicial e passa para a pessoa, que troca a senha em Minha conta. Quem aparece como <em>Sem acesso</em> ainda não consegue entrar: use <em>Criar acesso</em>. Se alguém esquecer a senha, use <em>Redefinir senha</em>.</span></div>';
+  else h+='<div class="acnote"><b>'+(nReal===1?'Hoje só o '+esc(reais[0].nome)+' é uma pessoa real.':'Pessoas reais: '+reais.map(function(u){return esc(u.nome)+(u.cargo?' ('+esc(u.cargo)+')':'')}).join(' e ')+'.')+'</b><span>Cada pessoa entra com <b>usuário e senha</b>. Os perfis marcados como <em>Simulado</em> existem só para testar o que cada perfil enxerga. Neste protótipo o login é simulado (a senha fica só neste navegador). Na versão final, o gestor convida cada pessoa por e-mail e o login é seguro, feito no servidor.</span></div>';
   h+='<div class="bar"><button class="btn" data-act="novoUsuario">Novo usuário</button></div><div class="list">';
   S.usuarios.forEach(function(u){
-    h+='<div class="item"><div><div class="t">'+esc(u.nome)+' <span class="ubadge '+(u.simulado?'sim':'real')+'">'+(u.simulado?'Simulado':'Real')+'</span>'+(u.id===ui.sessaoId?' <span class="muted" style="font-weight:400">(você, logado)</span>':'')+'</div><div class="muted">'+(u.cargo?esc(u.cargo)+' · acesso de ':'Acesso de ')+esc(((PERFIS[u.perfil]||{}).nome||u.perfil).toLowerCase())+'</div><div class="muted">Usuário: <b>'+esc(u.login)+'</b>'+(u.trocarSenha?' <span class="stp warn">Troca de senha pendente</span>':'')+'</div></div><div><button class="btn sec sm" data-act="editUsuario" data-id="'+u.id+'">Editar</button> <button class="btn sec sm" data-act="redefSenha" data-id="'+u.id+'">Redefinir senha</button> <button class="link" data-act="delUsuario" data-id="'+u.id+'">Excluir</button></div></div>';
+    h+='<div class="item"><div><div class="t">'+esc(u.nome)+' <span class="ubadge '+(nvA?(u.nuvem?'real':'sim'):(u.simulado?'sim':'real'))+'">'+(nvA?(u.nuvem?'Com acesso':'Sem acesso'):(u.simulado?'Simulado':'Real'))+'</span>'+(u.id===ui.sessaoId?' <span class="muted" style="font-weight:400">(você, logado)</span>':'')+'</div><div class="muted">'+(u.cargo?esc(u.cargo)+' · acesso de ':'Acesso de ')+esc(((PERFIS[u.perfil]||{}).nome||u.perfil).toLowerCase())+'</div><div class="muted">Usuário: <b>'+esc(u.login)+'</b>'+(u.trocarSenha?' <span class="stp warn">Troca de senha pendente</span>':'')+'</div></div><div><button class="btn sec sm" data-act="editUsuario" data-id="'+u.id+'">Editar</button> <button class="btn sec sm" data-act="redefSenha" data-id="'+u.id+'">'+(nvA&&!u.nuvem?'Criar acesso':'Redefinir senha')+'</button> <button class="link" data-act="delUsuario" data-id="'+u.id+'">Excluir</button></div></div>';
   });
   h+='</div><h2>O que cada perfil vê</h2>';
   Object.keys(PERFIS).forEach(function(k){
@@ -4626,10 +4628,6 @@ function modalConta(){
 function modalSenhaObrig(){
   var u=usuarioLogado();if(!u)return;
   openModal('<h3>Defina a sua senha</h3><p class="muted" style="margin-top:0">Olá, '+esc(u.nome)+'! A senha temporária vale só para o primeiro acesso. Escolha uma senha sua.</p><form data-form="senhaNova"><label for="n-nova">Nova senha (mínimo 6 caracteres)</label><input id="n-nova" name="nova" type="password" autocomplete="new-password" required><label for="n-conf">Repita a nova senha</label><input id="n-conf" name="conf" type="password" autocomplete="new-password" required><div class="actions"><button type="button" class="btn sec" data-act="sair">Sair</button><button class="btn" type="submit">Salvar senha</button></div></form>');
-}
-function modalAcessoNuvem(u,titulo,texto){
-  var em=window.WDcloud.emailDe(u.login);
-  openModal('<h3>'+esc(titulo)+'</h3><p class="muted" style="margin-top:0">'+esc(texto)+'</p><div class="pixbox"><small>Usuário (para entrar no app)</small><b>'+esc(u.login)+'</b></div><div class="pixbox"><small>Conta no Firebase</small><b style="word-break:break-all">'+esc(em)+'</b><button type="button" class="btn sm" data-act="copiarTxt" data-txt="'+esc(em)+'" data-msg="Conta copiada.">Copiar</button></div><div class="actions"><button type="button" class="btn" data-act="fechar">Pronto</button></div>');
 }
 function modalCred(u,senha,titulo){
   openModal('<h3>'+esc(titulo)+'</h3><p class="muted" style="margin-top:0">Passe estes dados para '+esc(u.nome)+' por um canal seguro. A senha aparece só agora.'+(u.trocarSenha?' Ela vai precisar trocar no primeiro acesso.':'')+'</p><div class="pixbox"><small>Usuário</small><b>'+esc(u.login)+'</b><button type="button" class="btn sm" data-act="copiarTxt" data-txt="'+esc(u.login)+'" data-msg="Usuário copiado.">Copiar</button></div><div class="pixbox"><small>Senha temporária</small><b>'+esc(senha)+'</b><button type="button" class="btn sm" data-act="copiarTxt" data-txt="'+esc(senha)+'" data-msg="Senha copiada.">Copiar</button></div><div class="actions"><button type="button" class="btn" data-act="fechar">Pronto</button></div>');
@@ -5067,7 +5065,18 @@ var actions={
   gerarSenhaForm:function(){var i=$('#u-senha');if(i)i.value=gerarSenha()},
   redefSenha:function(id){
     var u=S.usuarios.find(function(x){return x.id===id});if(!u)return;
-    if(window.WDcloud&&window.WDcloud.nuvem){modalAcessoNuvem(u,'Senha de '+u.nome,'Cada pessoa troca a própria senha em Minha conta. Se '+u.nome+' esqueceu a senha, o administrador recria o acesso no console do Firebase (Authentication > Usuários): exclui a conta abaixo e adiciona de novo com uma senha nova.');return}
+    if(window.WDcloud&&window.WDcloud.nuvem){
+      if(u.id===ui.sessaoId){toast('Para trocar a sua própria senha, use Minha conta.');return}
+      if(ui.criandoAcesso)return;ui.criandoAcesso=true;toast(u.nuvem?'Redefinindo a senha…':'Criando o acesso…');
+      var tmpN=gerarSenha(),era=!!u.nuvem;
+      window.WDcloud.redefinirSenha({id:u.id,login:u.login,nome:u.nome,perfil:u.perfil,nuvem:u.nuvem||null},tmpN).then(function(rr){
+        ui.criandoAcesso=false;
+        if(!rr||!rr.ok){toast((rr&&rr.msg)||'Não consegui redefinir a senha.');return}
+        u.nuvem={uid:rr.uid,email:rr.email};u.trocarSenha=true;u.simulado=false;
+        logAtv((era?'Senha redefinida: ':'Acesso criado: ')+u.nome);commit();modalCred(u,tmpN,era?'Senha redefinida':'Acesso criado');
+      });
+      return;
+    }
     var tmp=gerarSenha();defineSenha(u,tmp);u.trocarSenha=true;
     logAtv('Senha redefinida: '+u.nome);commit();modalCred(u,tmp,'Senha redefinida');
   },
@@ -5099,6 +5108,7 @@ var actions={
     var u=S.usuarios.find(function(x){return x.id===id});if(!u)return;
     if(id===S.usuarioId||id===ui.sessaoId){toast('Você não pode excluir o usuário que está usando agora.');return}
     if(u.perfil==='gestor'&&S.usuarios.filter(function(x){return x.perfil==='gestor'}).length<2){toast('Mantenha pelo menos um gestor.');return}
+    if(window.WDcloud&&window.WDcloud.nuvem)window.WDcloud.removerAcesso({id:u.id,login:u.login,nuvem:u.nuvem||null}).then(function(rx){if(rx&&!rx.ok)toast(rx.msg||'Não consegui tirar o acesso na nuvem.')});
     S.usuarios=S.usuarios.filter(function(x){return x.id!==id});logAtv('Usuário excluído: '+u.nome);commit();toast('Usuário excluído.');
   },
   novoImposto:function(){modalLanc('gasto','Imposto')},
@@ -5365,16 +5375,27 @@ var forms={
     if(id){
       var u=S.usuarios.find(function(x){return x.id===id});if(!u)return;
       if(u.perfil==='gestor'&&o.perfil!=='gestor'&&S.usuarios.filter(function(x){return x.perfil==='gestor'}).length<2){toast('Mantenha pelo menos um gestor.');return}
+      var lgAnt=u.login;
       u.nome=o.nome;u.cargo=o.cargo;u.perfil=o.perfil;u.login=o.login;logAtv('Usuário editado: '+o.nome);
       closeModal();commit();toast('Usuário salvo.');
+      if(window.WDcloud&&window.WDcloud.nuvem)window.WDcloud.atualizarAcesso({id:u.id,login:u.login,nome:u.nome,perfil:u.perfil,nuvem:u.nuvem||null},lgAnt).then(function(ra){if(ra&&!ra.ok)toast(ra.msg||'Não consegui atualizar o acesso na nuvem.')});
     }else{
       var tmp=String(fd.get('senha')||'').trim()||gerarSenha();
       if(tmp.length<6){toast('A senha temporária precisa ter pelo menos 6 caracteres.');return}
+      if(window.WDcloud&&window.WDcloud.nuvem){
+        if(ui.criandoAcesso)return;ui.criandoAcesso=true;toast('Criando o acesso…');
+        o.id=uid();o.simulado=false;o.trocarSenha=fd.get('trocar')==='1';
+        window.WDcloud.criarAcesso({id:o.id,login:o.login,nome:o.nome,perfil:o.perfil},tmp).then(function(rc){
+          ui.criandoAcesso=false;
+          if(!rc||!rc.ok){toast((rc&&rc.msg)||'Não consegui criar o acesso.');return}
+          o.nuvem={uid:rc.uid,email:rc.email};
+          S.usuarios.push(o);logAtv('Usuário criado: '+o.nome);closeModal();commit();modalCred(o,tmp,'Usuário criado');
+        });
+        return;
+      }
       o.id=uid();o.simulado=true;o.trocarSenha=fd.get('trocar')==='1';defineSenha(o,tmp);
       S.usuarios.push(o);logAtv('Usuário simulado criado: '+o.nome);
-      closeModal();commit();
-      if(window.WDcloud&&window.WDcloud.nuvem)modalAcessoNuvem(o,'Usuário criado no app','Falta criar o acesso de '+o.nome+' na nuvem. No console do Firebase (Authentication > Usuários > Adicionar usuário), o administrador cadastra a conta abaixo com uma senha inicial e passa para '+o.nome+'.');
-      else modalCred(o,tmp,'Usuário criado');
+      closeModal();commit();modalCred(o,tmp,'Usuário criado');
     }
   },
   login:function(fd){
@@ -5395,6 +5416,7 @@ var forms={
       window.WDcloud.login(unN,snN).then(function(rn){
         var u2=rn&&rn.ok?S.usuarios.filter(function(x){return x.id===rn.id})[0]:null;
         if(u2){
+          if(rn.uid&&(!u2.nuvem||u2.nuvem.uid!==rn.uid)){u2.nuvem={uid:rn.uid,email:rn.email};u2.simulado=false}
           if(!animN){ui.lgBusy=false;comeca(u2);return}
           boxN.dataset.estado='ok';
           setTimeout(function(){var l=$('#login');l.classList.add('saindo');setTimeout(function(){ui.lgBusy=false;l.classList.remove('saindo');comeca(u2)},380)},700);

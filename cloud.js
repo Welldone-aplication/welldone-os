@@ -1,14 +1,18 @@
 // Camada de nuvem do Welldone OS: login (Firebase Auth) + estado salvo no Firestore.
 // Sem apiKey em firebase-config.js, o app roda em modo local (localStorage), como o protótipo.
 //
-// Login por NOME DE USUÁRIO, na própria tela de entrada do app:
-// o usuário "mateus" entra na conta mateus@<authDomain> do Firebase. Ninguém precisa de e-mail de verdade.
-// As contas são criadas pelo administrador no console (Authentication > Usuários); o cadastro pelo site fica desligado.
+// Login por NOME DE USUÁRIO, na própria tela de entrada do app. Ninguém precisa de e-mail de verdade:
+// o usuário "mateus" entra na conta mateus@<authDomain> do Firebase.
+//
+// Quem pode entrar é decidido pelo GESTOR, dentro do app (tela Acesso):
+//   /acessos/{uid}     uma conta liberada (login, perfil). Só gestor cria, muda e apaga.
+//   /logins/{usuario}  qual conta vale para aquele usuário (muda quando o gestor redefine a senha).
+//   /welldone/estado   os dados do app. Só contas liberadas leem e gravam.
+// Criar conta no Firebase é aberto, mas uma conta sem documento em /acessos não lê nada (ver firestore.rules).
 import { firebaseConfig } from './firebase-config.js';
 
 const V = '10.14.1';
 const configurado = firebaseConfig && firebaseConfig.apiKey && !/^COLE/.test(firebaseConfig.apiKey);
-const DOC = ['welldone', 'estado'];
 const DOM = (firebaseConfig && firebaseConfig.authDomain) || 'welldone-os.firebaseapp.com';
 
 // indicador de estado da nuvem (canto inferior esquerdo)
@@ -22,59 +26,71 @@ function status(t, cor) { pill.textContent = t; pill.style.borderColor = cor || 
 function slug(t) {
   return String(t || '').trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, '.').replace(/[^a-z0-9._-]/g, '');
 }
-function emailDe(t) {
-  t = String(t || '').trim();
-  return t.indexOf('@') > 0 ? t.toLowerCase() : slug(t) + '@' + DOM;
-}
-function erroMsg(e) {
-  const c = (e && e.code) || '';
+function emailPadrao(s) { return s + '@' + DOM; }
+function cod(e) { return (e && e.code) || ''; }
+function erroEntrar(e) {
+  const c = cod(e);
   if (/invalid-credential|wrong-password|user-not-found|invalid-email|missing-password/.test(c)) return 'Usuário ou senha incorretos.';
-  if (/user-disabled/.test(c)) return 'Esse acesso foi desativado. Fale com o administrador.';
+  if (/user-disabled/.test(c)) return 'Esse acesso foi desativado. Fale com o gestor.';
   if (/too-many-requests/.test(c)) return 'Muitas tentativas. Aguarde alguns minutos e tente de novo.';
   if (/network-request-failed|unavailable/.test(c)) return 'Sem conexão com a nuvem. Verifique a internet e tente de novo.';
-  if (/permission-denied/.test(c)) return 'Esse acesso não tem permissão para ler os dados.';
+  if (/permission-denied/.test(c)) return 'Esse acesso não está liberado. Fale com o gestor.';
   return 'Não consegui entrar agora. Tente de novo em instantes.';
+}
+function erroConta(e) {
+  const c = cod(e);
+  if (/weak-password/.test(c)) return 'A senha precisa ter pelo menos 6 caracteres.';
+  if (/operation-not-allowed|admin-restricted-operation/.test(c)) return 'A criação de contas está desligada no Firebase (Authentication > Configurações > Ações do usuário).';
+  if (/permission-denied/.test(c)) return 'Só um gestor pode criar, mudar ou tirar acessos.';
+  if (/too-many-requests/.test(c)) return 'Muitas contas criadas em pouco tempo. Aguarde alguns minutos.';
+  if (/network-request-failed|unavailable/.test(c)) return 'Sem conexão com a nuvem. Verifique a internet e tente de novo.';
+  return 'Não consegui concluir agora. Tente de novo em instantes.';
 }
 
 if (!configurado) {
   status('Modo local (nuvem não configurada)');
 } else {
   document.body.classList.add('nuvem');
-  const ajuda = document.querySelector('#lg-form .help');
-  if (ajuda) ajuda.textContent = 'Esqueceu a senha? Peça ao administrador para recriar o seu acesso.';
   status('Conectando à nuvem…');
 
   let api = null;
   const pronto = iniciar().then(a => { api = a; return a; });
   pronto.catch(e => { console.error(e); status('Erro ao iniciar a nuvem', '#DC2626'); });
   const falhou = { ok: false, msg: 'Não consegui conectar à nuvem. Verifique a internet e recarregue a página.' };
+  const chama = (nome, ...args) => pronto.then(a => a[nome](...args)).catch(e => { console.error(e); return falhou; });
 
   // o app (index.html) chama estes ganchos
   window.WDcloud = {
     nuvem: true,
-    emailDe,
     push() { if (api) api.push(); },
-    login: (usuario, senha) => pronto.then(a => a.login(usuario, senha)).catch(() => falhou),
-    trocarSenha: (atual, nova) => pronto.then(a => a.trocarSenha(atual, nova)).catch(() => falhou),
-    definirSenha: nova => pronto.then(a => a.definirSenha(nova)).catch(() => falhou),
-    sair: () => pronto.then(a => a.sair()).catch(() => {})
+    login: (usuario, senha) => chama('login', usuario, senha),
+    trocarSenha: (atual, nova) => chama('trocarSenha', atual, nova),
+    definirSenha: nova => chama('definirSenha', nova),
+    sair: () => chama('sair'),
+    // só gestor (as regras do Firestore conferem)
+    criarAcesso: (u, senha) => chama('criarAcesso', u, senha),
+    redefinirSenha: (u, senha) => chama('redefinirSenha', u, senha),
+    atualizarAcesso: (u, loginAntigo) => chama('atualizarAcesso', u, loginAntigo),
+    removerAcesso: u => chama('removerAcesso', u)
   };
 }
 
 async function iniciar() {
-  const [{ initializeApp }, A, F] = await Promise.all([
+  const [P, A, F] = await Promise.all([
     import(`https://www.gstatic.com/firebasejs/${V}/firebase-app.js`),
     import(`https://www.gstatic.com/firebasejs/${V}/firebase-auth.js`),
     import(`https://www.gstatic.com/firebasejs/${V}/firebase-firestore.js`)
   ]);
-  const app = initializeApp(firebaseConfig);
+  const app = P.initializeApp(firebaseConfig);
   const auth = A.getAuth(app);
   const db = F.getFirestore(app);
-  const ref = F.doc(db, DOC[0], DOC[1]);
+  const ref = F.doc(db, 'welldone', 'estado');
+  const refAcesso = uid => F.doc(db, 'acessos', uid);
+  const refLogin = s => F.doc(db, 'logins', s);
 
   let ultimaRev = 0, timer = null, pendente = false, ativo = false, emLogin = false, carregadoPara = '';
 
-  // ---- sincronização ----
+  // ---- sincronização dos dados ----
   function empacotar() {
     return { rev: Date.now(), por: (auth.currentUser && auth.currentUser.email) || '', json: JSON.stringify(window.WDapp.estado()) };
   }
@@ -89,7 +105,7 @@ async function iniciar() {
       status('Salvo na nuvem ✓', '#16A06A');
     } catch (e) {
       console.error(e);
-      status(e && e.code === 'invalid-argument' ? 'Dados grandes demais para a nuvem (limite de 1 MB)' : 'Erro ao salvar na nuvem', '#DC2626');
+      status(cod(e) === 'invalid-argument' ? 'Dados grandes demais para a nuvem (limite de 1 MB)' : 'Erro ao salvar na nuvem', '#DC2626');
     }
   }
   async function puxar(forcar) {
@@ -108,25 +124,71 @@ async function iniciar() {
     carregadoPara = (auth.currentUser && auth.currentUser.email) || '';
   }
 
+  // ---- contas ----
+  // conta que vale para um usuário; sem registro em /logins vale usuario@dominio
+  async function emailDoUsuario(s) {
+    try { const d = await F.getDoc(refLogin(s)); if (d.exists() && d.data().email) return d.data().email; } catch (e) {}
+    return emailPadrao(s);
+  }
+  // o documento em /acessos da conta logada (null = conta não liberada)
+  async function acessoAtual() {
+    const u = auth.currentUser; if (!u) return null;
+    try { const d = await F.getDoc(refAcesso(u.uid)); return d.exists() ? d.data() : null; }
+    catch (e) { if (cod(e) === 'permission-denied') return null; throw e; }
+  }
+  async function sairSilencioso() { ativo = false; carregadoPara = ''; try { await A.signOut(auth); } catch (e) {} }
+  // cria uma conta nova sem derrubar a sessão do gestor (usa um app secundário, só na memória)
+  async function criarConta(s, senha) {
+    const sec = P.initializeApp(firebaseConfig, 'criador-' + Date.now());
+    try {
+      const a2 = A.initializeAuth(sec, { persistence: A.inMemoryPersistence });
+      let email = emailPadrao(s), cred = null;
+      for (let i = 0; i < 4 && !cred; i++) {
+        try { cred = await A.createUserWithEmailAndPassword(a2, email, senha); }
+        catch (e) {
+          if (cod(e) !== 'auth/email-already-in-use') throw e;
+          email = s + '.' + Math.random().toString(36).slice(2, 6) + '@' + DOM; // conta antiga com esse nome: usa outra por baixo
+        }
+      }
+      if (!cred) throw new Error('Não consegui um endereço livre para a conta.');
+      const uid = cred.user.uid;
+      try { await A.signOut(a2); } catch (e) {}
+      return { uid, email };
+    } finally {
+      try { await P.deleteApp(sec); } catch (e) {}
+    }
+  }
+  // contas liberadas de um usuário do app
+  async function uidsDe(u, s) {
+    const ids = new Set();
+    if (u && u.nuvem && u.nuvem.uid) ids.add(u.nuvem.uid);
+    const q = await F.getDocs(F.query(F.collection(db, 'acessos'), F.where('login', '==', s)));
+    q.forEach(d => ids.add(d.id));
+    return [...ids];
+  }
+  function dadosAcesso(u, s) {
+    return { login: s, usuarioId: u.id || '', nome: u.nome || '', perfil: u.perfil || '' };
+  }
+
   const api = {
     push() { if (!ativo) return; pendente = true; clearTimeout(timer); timer = setTimeout(enviar, 1200); },
 
-    // entra com usuário e senha; devolve o id do usuário do app (Time) com esse nome
+    // entra com usuário e senha; devolve o id do usuário do app (tela Acesso) dono daquela conta
     async login(usuario, senha) {
       emLogin = true;
       try {
-        await A.signInWithEmailAndPassword(auth, emailDe(usuario), senha);
+        const txt = String(usuario || '').trim(), s = slug(txt);
+        const email = txt.indexOf('@') > 0 ? txt.toLowerCase() : await emailDoUsuario(s);
+        const cred = await A.signInWithEmailAndPassword(auth, email, senha);
+        const ac = await acessoAtual();
+        if (!ac) { await sairSilencioso(); return { ok: false, msg: 'Esse acesso não está liberado. Fale com o gestor.' }; }
         await carregar();
-        const id = window.WDapp.achar(usuario) || window.WDapp.achar(slug(usuario));
-        if (!id) {
-          ativo = false; carregadoPara = '';
-          await A.signOut(auth);
-          return { ok: false, msg: 'A senha está certa, mas não existe o usuário "' + slug(usuario) + '" no Time do app. Peça ao gestor para criar.' };
-        }
-        return { ok: true, id };
+        const id = window.WDapp.achar(ac.login || s);
+        if (!id) { await sairSilencioso(); return { ok: false, msg: 'A senha está certa, mas o usuário "' + (ac.login || s) + '" não existe mais no app. Fale com o gestor.' }; }
+        return { ok: true, id, uid: cred.user.uid, email };
       } catch (e) {
         console.error(e);
-        return { ok: false, msg: erroMsg(e) };
+        return { ok: false, msg: erroEntrar(e) };
       } finally {
         emLogin = false;
       }
@@ -142,9 +204,8 @@ async function iniciar() {
         return { ok: true };
       } catch (e) {
         console.error(e);
-        const c = (e && e.code) || '';
-        if (/wrong-password|invalid-credential/.test(c)) return { ok: false, msg: 'A senha atual está incorreta.' };
-        if (/weak-password/.test(c)) return { ok: false, msg: 'A nova senha é fraca demais. Use pelo menos 6 caracteres.' };
+        if (/wrong-password|invalid-credential/.test(cod(e))) return { ok: false, msg: 'A senha atual está incorreta.' };
+        if (/weak-password/.test(cod(e))) return { ok: false, msg: 'A nova senha é fraca demais. Use pelo menos 6 caracteres.' };
         return { ok: false, msg: 'Não consegui trocar a senha agora. Tente de novo em instantes.' };
       }
     },
@@ -156,9 +217,8 @@ async function iniciar() {
       try { await A.updatePassword(u, nova); return { ok: true }; }
       catch (e) {
         console.error(e);
-        const c = (e && e.code) || '';
-        if (/requires-recent-login/.test(c)) return { ok: false, msg: 'Por segurança, saia e entre de novo antes de definir a senha.' };
-        if (/weak-password/.test(c)) return { ok: false, msg: 'A senha é fraca demais. Use pelo menos 6 caracteres.' };
+        if (/requires-recent-login/.test(cod(e))) return { ok: false, msg: 'Por segurança, saia e entre de novo antes de definir a senha.' };
+        if (/weak-password/.test(cod(e))) return { ok: false, msg: 'A senha é fraca demais. Use pelo menos 6 caracteres.' };
         return { ok: false, msg: 'Não consegui salvar a senha agora. Tente de novo.' };
       }
     },
@@ -166,8 +226,70 @@ async function iniciar() {
     async sair() {
       clearTimeout(timer);
       try { if (pendente && ativo) await enviar(); } catch (e) {}
-      ativo = false; carregadoPara = '';
-      await A.signOut(auth);
+      await sairSilencioso();
+      return { ok: true };
+    },
+
+    // GESTOR: cria a conta de um usuário novo
+    async criarAcesso(u, senha) {
+      try {
+        const s = slug(u.login);
+        const c = await criarConta(s, senha);
+        const b = F.writeBatch(db);
+        b.set(refAcesso(c.uid), dadosAcesso(u, s));
+        b.set(refLogin(s), { email: c.email });
+        await b.commit();
+        return { ok: true, uid: c.uid, email: c.email };
+      } catch (e) { console.error(e); return { ok: false, msg: erroConta(e) }; }
+    },
+
+    // GESTOR: senha nova para alguém (ou primeiro acesso de quem já está na lista).
+    // Sem servidor não dá para mudar a senha de outra pessoa, então nasce uma conta nova e a antiga perde o acesso.
+    async redefinirSenha(u, senha) {
+      try {
+        const s = slug(u.login);
+        const antigos = await uidsDe(u, s);
+        const c = await criarConta(s, senha);
+        const eu = auth.currentUser.uid;
+        const b = F.writeBatch(db);
+        antigos.forEach(x => { if (x !== c.uid && x !== eu) b.delete(refAcesso(x)); });
+        b.set(refAcesso(c.uid), dadosAcesso(u, s));
+        b.set(refLogin(s), { email: c.email });
+        await b.commit();
+        return { ok: true, uid: c.uid, email: c.email };
+      } catch (e) { console.error(e); return { ok: false, msg: erroConta(e) }; }
+    },
+
+    // GESTOR: nome, perfil ou usuário mudou na tela Acesso
+    async atualizarAcesso(u, loginAntigo) {
+      try {
+        const sNovo = slug(u.login), sAnt = slug(loginAntigo || u.login);
+        const ids = await uidsDe(u, sAnt);
+        if (!ids.length) return { ok: true };
+        const b = F.writeBatch(db);
+        ids.forEach(x => b.set(refAcesso(x), dadosAcesso(u, sNovo), { merge: true }));
+        if (sNovo !== sAnt) {
+          const email = (u.nuvem && u.nuvem.email) || await emailDoUsuario(sAnt);
+          b.set(refLogin(sNovo), { email });
+          b.delete(refLogin(sAnt));
+        }
+        await b.commit();
+        return { ok: true };
+      } catch (e) { console.error(e); return { ok: false, msg: erroConta(e) }; }
+    },
+
+    // GESTOR: tira o acesso de alguém
+    async removerAcesso(u) {
+      try {
+        const s = slug(u.login);
+        const ids = await uidsDe(u, s);
+        const eu = auth.currentUser.uid;
+        const b = F.writeBatch(db);
+        ids.forEach(x => { if (x !== eu) b.delete(refAcesso(x)); });
+        b.delete(refLogin(s));
+        await b.commit();
+        return { ok: true };
+      } catch (e) { console.error(e); return { ok: false, msg: erroConta(e) }; }
     }
   };
 
@@ -183,15 +305,17 @@ async function iniciar() {
     }
     if (emLogin || carregadoPara === u.email) return; // o login() já carregou os dados desta conta
     try {
+      const ac = await acessoAtual();
+      if (!ac) { await sairSilencioso(); return; } // conta que perdeu o acesso
       await carregar();
-      // aba nova ou página recarregada com a sessão da nuvem ainda válida: entra direto
+      // aba nova ou página recarregada com a sessão ainda válida: entra direto
       if (!window.WDapp.logado()) {
-        const id = window.WDapp.achar(String(u.email || '').split('@')[0]);
+        const id = window.WDapp.achar(ac.login || '');
         if (id) window.WDapp.entrar(id);
       }
     } catch (e) {
       console.error(e);
-      status('Sem permissão ou sem conexão com a nuvem', '#DC2626');
+      status('Sem conexão com a nuvem', '#DC2626');
     }
   });
 
