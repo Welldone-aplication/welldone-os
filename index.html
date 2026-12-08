@@ -2977,7 +2977,7 @@ function painelDia(){
   return h+'</div>';
 }
 function vsDoDia(ds){var o=[];(S.visib||[]).forEach(function(c){if(c.arq)return;c.linhas.forEach(function(l){if(l.data===ds&&(Number(l.dia)||0))o.push({t:'PUIG '+c.nome+' · '+(l.cidade||'')+' · '+l.shopping+((l.extra||[]).length?' +'+l.extra.length:''),curto:'PUIG '+(l.cidade||'')+' '+l.shopping,f:l.filmmaker?vsFmNome(l.filmmaker):'',h:l.hora||'',puig:true})})});return o}
-function agExtras(ds){var o=[];if(can('tarefas'))S.tarefas.forEach(function(x){if(dueOf(x)===ds&&aberta(x))o.push({t:'Entrega: '+x.titulo+(x.cliente?' ('+x.cliente+')':''),curto:'Entrega: '+x.titulo,f:'',h:''})});return o.concat(vsDoDia(ds))}
+function agExtras(ds){var o=[];if(can('tarefas'))S.tarefas.forEach(function(x){if(!aberta(x))return;if(dueOf(x)===ds)o.push({t:'Entrega: '+x.titulo+(x.cliente?' ('+x.cliente+')':''),curto:'Entrega: '+x.titulo,f:'',h:''});if(x.dataExec===ds&&x.dataExec!==dueOf(x))o.push({t:'Gravação: '+x.titulo+(x.cliente?' ('+x.cliente+')':''),curto:'Gravação: '+x.titulo,f:'',h:x.horario||''})});return o.concat(vsDoDia(ds))}
 function gradeMes(){
   var p=ui.agMes.split('-').map(Number), y=p[0], m=p[1]-1, t=today();
   var inicio=new Date(y,m,1-new Date(y,m,1).getDay());
@@ -4960,7 +4960,7 @@ function gcDesligar(){if(GC_TK&&window.google&&google.accounts&&google.accounts.
 function gcDesejados(){
   var t0=addDays(today(),-7),o={};
   function poe(k,data,titulo,desc){if(!data||data<t0||!/^\d{4}-\d\d-\d\d$/.test(data))return;o[k]={data:data,titulo:titulo,desc:desc||''}}
-  S.tarefas.forEach(function(x){if(aberta(x))poe('t-'+x.id,dueOf(x),'Entrega: '+(x.titulo||'demanda')+(x.cliente?' ('+x.cliente+')':''),'Demanda do Welldone OS.')});
+  S.tarefas.forEach(function(x){if(!aberta(x))return;poe('t-'+x.id,dueOf(x),'Entrega: '+(x.titulo||'demanda')+(x.cliente?' ('+x.cliente+')':''),'Demanda do Welldone OS.');if(x.dataExec&&x.dataExec!==dueOf(x))poe('g-'+x.id,x.dataExec,'Gravação: '+(x.titulo||'demanda')+(x.cliente?' ('+x.cliente+')':''),(x.horario?'Horário: '+x.horario+'. ':'')+'Demanda do Welldone OS.')});
   S.diarias.forEach(function(d){var f=forn(d.fornecedorId);poe('d-'+d.id,d.data,'Diária: '+d.cliente+(d.campanha?' '+d.campanha:'')+(f?' · '+f.nome:''),(d.horario?'Horário: '+d.horario+'. ':'')+'Local: '+descLocais(d)+'.')});
   (S.visib||[]).forEach(function(c){if(c.arq)return;c.linhas.forEach(function(l){if(!(Number(l.dia)||0))return;var ls=[l].concat(l.extra||[]);
     poe('v-'+l.id,l.data,'PUIG · '+c.nome+' · '+(l.cidade||''),ls.map(function(x){return x.shopping+(x.loja?' ('+x.loja+')':'')}).join(' + ')+(l.tipo?'. '+l.tipo:'')+(l.hora?'. '+l.hora:'')+(l.filmmaker?'. Filmmaker: '+vsFmNome(l.filmmaker):'')+'.')})});
