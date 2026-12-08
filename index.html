@@ -4021,8 +4021,11 @@ function vsFmOpts(sel,cid){
 }
 function vsTodos(l,k){return [l].concat(l.extra||[]).every(function(x){return !!x[k]})}
 function vsTrCls(l){return (vsTodos(l,'prob')?' prob':'')+(vsTodos(l,'ok')?' ok':'')}
-function vsLc(l,x){if(!(l.extra||[]).length)return '';if(x.prob&&!vsTodos(l,'prob'))return ' vs-lprob';if(x.ok&&!vsTodos(l,'ok'))return ' vs-lok';return ''}
-function vsPinta(tr,l){if(!tr)return;tr.classList.toggle('prob',vsTodos(l,'prob'));tr.classList.toggle('ok',vsTodos(l,'ok'));
+function vsLc(){return ''}
+function vsGrad(l){var ls=[l].concat(l.extra||[]);if(ls.length<2||vsTodos(l,'prob')||vsTodos(l,'ok'))return '';
+  if(!ls.some(function(x){return x.prob||x.ok}))return '';var n=ls.length;
+  return 'linear-gradient(to bottom,'+ls.map(function(x,i){var c=x.prob?'color-mix(in srgb,var(--tally) 20%,var(--surface))':(x.ok?'color-mix(in srgb,#16A06A 15%,var(--surface))':'transparent');return c+' '+(i*100/n).toFixed(2)+'% '+((i+1)*100/n).toFixed(2)+'%'}).join(',')+')'}
+function vsPinta(tr,l){if(!tr)return;tr.classList.toggle('prob',vsTodos(l,'prob'));tr.classList.toggle('ok',vsTodos(l,'ok'));var g=vsGrad(l);if(g)tr.style.setProperty('background',g,'important');else tr.style.removeProperty('background');
   var p=function(el,x){if(!el)return;var c=vsLc(l,x);el.classList.toggle('vs-lprob',c===' vs-lprob');el.classList.toggle('vs-lok',c===' vs-lok')};
   p(tr.querySelector('[data-vs=shopping]'),l);p(tr.querySelector('[data-vs=loja]'),l);
   (l.extra||[]).forEach(function(x,i){p(tr.querySelector('[data-vs=xs][data-i="'+i+'"]'),x);p(tr.querySelector('[data-vs=xl][data-i="'+i+'"]'),x)})}
@@ -4034,7 +4037,7 @@ document.addEventListener('mouseup',function(){if(!tr)return;var t=tr;tr=null;t.
 })();
 function vsTemHora(c){return (c.linhas||[]).some(function(l){return String(l.hora||'').trim()})}
 function vsRow(l,fin,th){
-  return '<tr class="vsr'+vsTrCls(l)+'" data-id="'+l.id+'">'+
+  return '<tr class="vsr'+vsTrCls(l)+'"'+(vsGrad(l)?' style="background:'+vsGrad(l)+'!important"':'')+' data-id="'+l.id+'">'+
   '<td><div class="vs-d1"><span class="vs-grip" title="Segure e arraste para mover a linha" aria-hidden="true">⠿</span><button class="vs-b vs-plus" data-act="vsAddLoc" data-id="'+l.id+'" title="Adicionar outro local na mesma diária" aria-label="Adicionar outro local na mesma diária">+</button><input class="vs-in vs-n" type="number" min="0" max="9" inputmode="numeric" aria-label="Diária" data-vs="dia" value="'+(Number(l.dia)||'')+'"></div></td>'+
   '<td><input class="vs-in" aria-label="Cidade" data-vs="cidade" value="'+esc(l.cidade)+'"></td>'+
   '<td><div class="vs-stk"><input class="vs-in vs-w'+vsLc(l,l)+'" aria-label="Shopping ou aeroporto" data-vs="shopping" value="'+esc(l.shopping)+'">'+(l.extra||[]).map(function(x,i){return '<input class="vs-in vs-w'+vsLc(l,x)+'" aria-label="Outro shopping da mesma diária" data-vs="xs" data-i="'+i+'" value="'+esc(x.shopping)+'">'}).join('')+'</div></td>'+
