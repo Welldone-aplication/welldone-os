@@ -1087,6 +1087,17 @@ input:focus,select:focus,textarea:focus{border-color:var(--ink);box-shadow:0 0 0
 @property --ang{syntax:'<angle>';inherits:false;initial-value:0deg}
 @keyframes ang{to{--ang:360deg}}
 body.nuvem .lg-demo{display:none}
+.comfoto{padding:0!important;overflow:hidden;background:none!important}
+.comfoto img{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
+.pf-card{display:flex;gap:20px;align-items:center;flex-wrap:wrap;margin:0 0 16px}
+.pf-foto{width:96px;height:96px;border-radius:50%;flex:none;display:inline-flex;align-items:center;justify-content:center;font:800 38px/1 var(--disp,inherit);color:#fff;background:var(--grad,#334155);box-shadow:0 0 0 4px color-mix(in srgb,var(--focus) 22%,transparent)}
+.pf-id{display:flex;flex-direction:column;gap:3px;min-width:0}
+.pf-id>b{font-size:22px;line-height:1.2}
+.pf-id small{color:var(--muted);font-size:14px}
+.pf-id .bar{margin:10px 0 0;gap:12px;align-items:center}
+.pf-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;align-items:start}
+.pf-grid h2{margin:0 0 8px;font-size:18px}
+.pf-grid form{margin:0}
 body.arrastando .tcard,body.arrastando .col,body.arrastando .tile{transition:none!important;animation:none!important}
 body.arrastando .tcard::before,body.arrastando .tcard::after,body.arrastando .col .tcard:hover::before,body.arrastando .col .tcard:hover::after{display:none!important}
 body.arrastando .tcard:hover{transform:none!important;box-shadow:var(--sh1)}
@@ -1942,7 +1953,7 @@ html[data-dens=compacto] .svc{gap:10px 22px}
     <div class="brand"><span class="logo">W</span><span class="lb">Welldone OS</span><button class="bell" data-act="abrirAtiv" aria-label="Atividade do sistema" title="Atividade do sistema" hidden></button></div>
     <nav class="nav" id="nav-mob" aria-label="Seções"></nav>
     <nav class="nav" id="nav-desk" aria-label="Todas as seções"></nav>
-    <div class="side-foot"><button class="btn sec sm side-btn themebtn" data-act="tema" aria-label="Alternar entre tema claro e escuro"></button><button class="btn sec sm side-btn gear" data-act="ajustes" data-ic="ajustes"><span class="ic" aria-hidden="true"></span><span class="lb">Ajustes</span></button><button class="userbox" data-act="minhaConta" aria-label="Minha conta"></button></div>
+    <div class="side-foot"><button class="btn sec sm side-btn themebtn" data-act="tema" aria-label="Alternar entre tema claro e escuro"></button><button class="btn sec sm side-btn gear" data-act="ajustes" data-ic="ajustes"><span class="ic" aria-hidden="true"></span><span class="lb">Ajustes</span></button><button class="userbox" data-act="minhaConta" aria-label="Meu perfil"></button></div>
   </aside>
   <main>
     <div class="verc"><label for="vercomo">Ver como (teste)</label><select id="vercomo"></select></div>
@@ -2325,7 +2336,7 @@ function logAtv(texto,quem){
   S.atividade.unshift({id:uid(),quando:new Date().toISOString(),quem:quem||usuario().nome,texto:texto});
   S.atividade=S.atividade.slice(0,80);
 }
-var TABS=[{k:'painel',t:'Painel'},{k:'hoje',t:'Hoje'},{k:'pend',t:'Pagamentos'},{k:'agenda',t:'Agenda'},{k:'orc',t:'Orçamentos'},{k:'tarefas',t:'Demandas'},{k:'mat',t:'Arquivos'},{k:'clientes',t:'Clientes'},{k:'forn',t:'Equipe'},{k:'fin',t:'Financeiro'},{k:'arq',t:'Arquivadas'},{k:'ativ',t:'Atividade'},{k:'acesso',t:'Acesso'}];
+var TABS=[{k:'painel',t:'Painel'},{k:'hoje',t:'Hoje'},{k:'pend',t:'Pagamentos'},{k:'agenda',t:'Agenda'},{k:'orc',t:'Orçamentos'},{k:'tarefas',t:'Demandas'},{k:'mat',t:'Arquivos'},{k:'clientes',t:'Clientes'},{k:'forn',t:'Equipe'},{k:'fin',t:'Financeiro'},{k:'arq',t:'Arquivadas'},{k:'ativ',t:'Atividade'},{k:'acesso',t:'Acesso'},{k:'perfil',t:'Perfil'}];
 var MAIN=['painel','hoje','pend','agenda'];
 var PERFIS={
   gestor:{nome:'Gestor',abas:['painel','hoje','pend','agenda','orc','tarefas','mat','clientes','forn','fin','arq','ativ','acesso'],desc:'Vê e edita tudo, incluindo financeiro, rentabilidade e acessos.'},
@@ -2335,7 +2346,7 @@ var PERFIS={
 function abasDoPerfil(){return (PERFIS[usuario().perfil]||PERFIS.editor).abas}
 function can(k){
   if(k==='ajustes')return usuario().perfil==='gestor';
-  if(k==='mais')return abasDoPerfil().some(function(x){return MAIN.indexOf(x)<0});
+  if(k==='perfil'||k==='mais')return true;
   return abasDoPerfil().indexOf(k)>=0;
 }
 var toastTimer;
@@ -2542,7 +2553,7 @@ function viewPainel(){
   var nAv=(semD?1:0)+(hojeN?1:0)+(atras?1:0)+(notas?1:0)+(avisar?1:0);
 
   /* saudação, indicadores e barras */
-  var h='<section class="greet"><div class="greet-top"><div class="avatar" aria-hidden="true">'+esc(u.nome.charAt(0).toUpperCase())+'</div><div><div class="eyebrow">'+esc(dataTxt)+'</div><h1>'+sau+', '+esc(u.nome)+'!</h1><p class="sub" style="margin:0">'+(nAv?nAv+(nAv===1?' aviso pede atenção.':' avisos pedem atenção.'):'Tudo em dia por aqui.')+'</p></div></div>';
+  var h='<section class="greet"><div class="greet-top">'+avatarHtml(u,'avatar')+'<div><div class="eyebrow">'+esc(dataTxt)+'</div><h1>'+sau+', '+esc(apelidoDe(u))+'!</h1><p class="sub" style="margin:0">'+(nAv?nAv+(nAv===1?' aviso pede atenção.':' avisos pedem atenção.'):'Tudo em dia por aqui.')+'</p></div></div>';
   function nCol(k){return S.tarefas.filter(function(x){return x.col===k}).length}
   var tiles=[{n:S.diarias.filter(function(d){return d.data===t}).length,l:'Diárias hoje',c:'ink',tab:'hoje'}];
   if(verDem)tiles.push({n:atras,l:'Atrasadas',c:'red',tab:'tarefas',act:'verAtras'},{n:nCol('fazer'),l:'A fazer',c:'blue',tab:'tarefas'},{n:nCol('andamento'),l:'Em andamento',c:'amber',tab:'tarefas'},{n:nCol('revisao')+nCol('finalizado'),l:'Em revisão',c:'purple',tab:'tarefas'},{n:nCol('entregue'),l:'Entregues',c:'green',tab:'tarefas'});
@@ -3522,7 +3533,7 @@ function modalLanc(tipo,cat0){
 
 function viewMais(){
   var h='<h1>Mais</h1><p class="sub">Outras áreas do sistema.</p><div class="cards">';
-  var desc={mat:'Todo o material das diárias: bruto, editado e final aprovado.',tarefas:'Quadro de demandas, como edição e entrega.',clientes:'Cadastro, histórico de trabalhos e pagamentos.',forn:'Fotógrafos, filmmakers e editores.',fin:'Faturamento, gastos, lucro e rentabilidade.',arq:'Demandas e pagamentos finalizados, guardados por mês.',orc:'Propostas para os clientes aprovarem. Aprovado vira demanda.',ativ:'Histórico do que aconteceu no sistema.',acesso:'Usuários e perfis de acesso.'};
+  var desc={mat:'Todo o material das diárias: bruto, editado e final aprovado.',tarefas:'Quadro de demandas, como edição e entrega.',clientes:'Cadastro, histórico de trabalhos e pagamentos.',forn:'Fotógrafos, filmmakers e editores.',fin:'Faturamento, gastos, lucro e rentabilidade.',arq:'Demandas e pagamentos finalizados, guardados por mês.',orc:'Propostas para os clientes aprovarem. Aprovado vira demanda.',ativ:'Histórico do que aconteceu no sistema.',acesso:'Usuários e perfis de acesso.',perfil:'Sua foto, seu apelido e sua senha.'};
   TABS.forEach(function(t){
     if(MAIN.indexOf(t.k)>=0||!can(t.k))return;
     h+='<button class="mcard" data-act="tab" data-tab="'+t.k+'"><b>'+t.t+'</b><span>'+esc(desc[t.k]||'')+'</span></button>';
@@ -4319,6 +4330,7 @@ var ICONS={
   mat:'<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="9.5" cy="12.5" r="1.4"/><path d="m21 17-4.5-4.5L9 20"/>',
   arq:'<rect x="2.5" y="3.5" width="19" height="5" rx="1.2"/><path d="M4.5 8.5v10a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-10M10 12.5h4"/>',
   acesso:'<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/>',
+  perfil:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.2 3.6-6.5 8-6.5s8 2.3 8 6.5"/>',
   mais:'<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>',
   ajustes:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
   orc:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/>',
@@ -4339,14 +4351,14 @@ function aplicarTema(){
   });
   $$('.gear .ic').forEach(function(e){e.innerHTML=ic('ajustes')});
 }
-var GRUPOS=[{t:'Operação',ks:['painel','hoje','pend','agenda','orc','tarefas','mat','clientes']},{t:'Gestão',ks:['forn','fin','arq','acesso']}];
+var GRUPOS=[{t:'Operação',ks:['painel','hoje','pend','agenda','orc','tarefas','mat','clientes']},{t:'Gestão',ks:['forn','fin','arq','acesso']},{t:'Conta',ks:['perfil']}];
 function renderBell(){
   var b=$('.bell');if(!b)return;
   b.innerHTML=ic('sino');b.hidden=!can('ativ');b.classList.toggle('on',ui.tab==='ativ');
 }
 function renderUserBox(){
   var u=usuario(),b=$('.userbox');if(!b||!u)return;
-  b.innerHTML='<span class="uav" aria-hidden="true">'+esc(String(u.nome||'?').charAt(0).toUpperCase())+'</span><span class="lb uinfo"><b>'+esc(u.nome)+'</b><small>'+esc(u.cargo||(PERFIS[u.perfil]||{}).nome||u.perfil)+(u.simulado?' · simulado':'')+'</small></span><span class="lb utroca">conta</span>';
+  b.innerHTML=avatarHtml(u,'uav')+'<span class="lb uinfo"><b>'+esc(apelidoDe(u))+'</b><small>'+esc(u.cargo||(PERFIS[u.perfil]||{}).nome||u.perfil)+(u.simulado?' · simulado':'')+'</small></span><span class="lb utroca">perfil</span>';
 }
 function renderNav(){
   var c=counts(),pend=c.emitir+c.confirmar+c.avisar;
@@ -4374,7 +4386,7 @@ function render(){
   if(ui.tab!=='mais'&&!can(ui.tab))ui.tab='painel';
   if(ui.tab==='mais'&&!can('mais'))ui.tab='painel';
   autoAvancar();aplicarTema();renderNav();renderBell();renderUserBox();renderVerComo();
-  var v={painel:viewPainel,hoje:viewHoje,pend:viewPend,agenda:viewAgenda,forn:viewForn,fin:viewFin,mais:viewMais,clientes:viewClientes,tarefas:viewTarefas,orc:viewOrcamentos,arq:viewArq,mat:viewMat,ativ:viewAtiv,acesso:viewAcesso}[ui.tab];
+  var v={painel:viewPainel,hoje:viewHoje,pend:viewPend,agenda:viewAgenda,forn:viewForn,fin:viewFin,mais:viewMais,clientes:viewClientes,tarefas:viewTarefas,orc:viewOrcamentos,arq:viewArq,mat:viewMat,ativ:viewAtiv,acesso:viewAcesso,perfil:viewPerfil}[ui.tab];
   if(ui.tab!=='fin'||ui.finView!=='geral')ui.dnKey='';
   $('#view').innerHTML=v();
   animarDonut();
@@ -4619,6 +4631,34 @@ function modalEmail(id){
 function modalUsuario(id){
   var u=id?S.usuarios.find(function(x){return x.id===id}):{nome:'',cargo:'',perfil:'assistente'};if(!u)return;
   openModal('<h3>'+(id?'Editar usuário':'Novo usuário')+'</h3><form data-form="usuario" data-id="'+(id||'')+'"><label for="u-nome">Nome</label><input id="u-nome" name="nome" required value="'+esc(u.nome)+'"><label for="u-login">Usuário (para entrar)</label><input id="u-login" name="login" autocomplete="off" autocapitalize="none" spellcheck="false" value="'+esc(u.login||'')+'" placeholder="ex.: mateus"><p class="help" style="margin-top:2px">Só letras minúsculas, números, ponto, hífen e sublinhado.</p><label for="u-cargo">Cargo</label><select id="u-cargo" name="cargo"><option value="">Sem cargo definido</option>'+S.cargos.map(function(c){return '<option'+(c.nome===u.cargo?' selected':'')+'>'+esc(c.nome)+'</option>'}).join('')+(u.cargo&&!cargoPorNome(u.cargo)?'<option selected>'+esc(u.cargo)+'</option>':'')+'</select><label for="u-perfil">Perfil de acesso</label><select id="u-perfil" name="perfil">'+Object.keys(PERFIS).map(function(k){return '<option value="'+k+'"'+(k===u.perfil?' selected':'')+'>'+PERFIS[k].nome+'</option>'}).join('')+'</select>'+(id?'':'<label for="u-senha">Senha temporária</label><div class="lg-pw"><input id="u-senha" name="senha" autocomplete="off" placeholder="Deixe vazio para gerar uma"><button type="button" class="link" data-act="gerarSenhaForm">Gerar</button></div><label class="chk" style="margin-top:6px"><input type="checkbox" name="trocar" value="1" checked> Pedir que a pessoa troque a senha no primeiro acesso</label>')+'<p class="help">O cargo sugere o perfil de acesso, mas você pode trocar. Gestor vê tudo. Assistente não vê financeiro. Editor vê só o dia, a agenda e as demandas.'+((!(window.WDcloud&&window.WDcloud.nuvem)&&(!id||u.simulado))?' Neste protótipo, este usuário é simulado: serve só para testar o perfil.':'')+'</p><div class="actions">'+cancelBtn()+'<button class="btn" type="submit">Salvar usuário</button></div></form>');
+}
+function apelidoDe(u){var a=String((u&&u.apelido)||'').trim();return a||String((u&&u.nome)||'')}
+function avatarHtml(u,cls){
+  var ini=esc(String((u&&u.nome)||'?').charAt(0).toUpperCase());
+  return u&&u.foto?'<span class="'+cls+' comfoto" aria-hidden="true"><img src="'+esc(u.foto)+'" alt=""></span>':'<span class="'+cls+'" aria-hidden="true">'+ini+'</span>';
+}
+function lerFotoPerfil(file,cb){
+  var r=new FileReader();
+  r.onload=function(){
+    var img=new Image();
+    img.onload=function(){try{
+      var L=192,m=Math.min(img.width,img.height),sx=(img.width-m)/2,sy=(img.height-m)/2,c=document.createElement('canvas');c.width=L;c.height=L;
+      c.getContext('2d').drawImage(img,sx,sy,m,m,0,0,L,L);cb(c.toDataURL('image/jpeg',0.82));
+    }catch(e){cb('')}};
+    img.onerror=function(){cb('')};img.src=r.result;
+  };
+  r.onerror=function(){cb('')};r.readAsDataURL(file);
+}
+function viewPerfil(){
+  var u=usuarioLogado();if(!u)return '';
+  var vu=usuario(),pf=((PERFIS[u.perfil]||{}).nome||u.perfil).toLowerCase();
+  var h='<h1>Perfil</h1><p class="sub">Sua foto, como o sistema chama você e a sua senha.</p>';
+  if(vu.id!==u.id)h+='<p class="help">Você está vendo o sistema como '+esc(vu.nome)+' (modo de teste). Este perfil é o seu, '+esc(u.nome)+'.</p>';
+  h+='<section class="pbox pf-card">'+avatarHtml(u,'pf-foto')+'<div class="pf-id"><b>'+esc(apelidoDe(u))+'</b><small>'+esc(u.nome)+(u.cargo?' · '+esc(u.cargo):'')+'</small><small>Usuário: <b>'+esc(u.login)+'</b> · acesso de '+esc(pf)+'</small><div class="bar"><label class="btn sec sm" for="pf-file">'+(u.foto?'Trocar foto':'Colocar foto')+'</label><input id="pf-file" type="file" accept="image/*" hidden>'+(u.foto?'<button type="button" class="link" data-act="pfFotoDel">Remover foto</button>':'')+'</div></div></section>';
+  h+='<div class="pf-grid"><form class="pbox" data-form="perfil"><h2>Apelido</h2><label for="pf-apelido">Como você quer ser chamado</label><input id="pf-apelido" name="apelido" maxlength="24" autocomplete="nickname" value="'+esc(u.apelido||'')+'" placeholder="'+esc(u.nome)+'"><p class="help">Aparece na saudação e no menu. O nome completo continua nos registros e nas demandas.</p><div class="actions"><button class="btn" type="submit">Salvar apelido</button></div></form>';
+  h+='<form class="pbox" data-form="senha"><h2>Senha</h2><label for="s-atual">Senha atual</label><input id="s-atual" name="atual" type="password" autocomplete="current-password" required><label for="s-nova">Nova senha (mínimo 6 caracteres)</label><input id="s-nova" name="nova" type="password" autocomplete="new-password" required><label for="s-conf">Repita a nova senha</label><input id="s-conf" name="conf" type="password" autocomplete="new-password" required><div class="actions"><button class="btn" type="submit">Salvar nova senha</button></div></form></div>';
+  h+='<div class="bar" style="margin-top:18px"><button type="button" class="btn sec" data-act="sair">Sair da conta</button></div>';
+  return h;
 }
 function modalConta(){
   var u=usuarioLogado();if(!u)return;
@@ -5025,7 +5065,8 @@ var actions={
   cMarcaDel:function(id,el){var fm=el.closest('form'),cur=cliFromFd(new FormData(fm));cur.tem=true;cur.marcas.splice(Number(el.dataset.i),1);modalCliente(fm.dataset.id||'',cur)},
   cRespAdd:function(id,el){var fm=el.closest('form'),cur=cliFromFd(new FormData(fm)),m=cur.marcas[Number(el.dataset.i)];cur.tem=true;if(m){if(!m.resp.length)m.resp.push({nome:'',cargo:'',tel:'',email:''});m.resp.push({nome:'',cargo:'',tel:'',email:''})}modalCliente(fm.dataset.id||'',cur)},
   cRespDel:function(id,el){var fm=el.closest('form'),cur=cliFromFd(new FormData(fm)),m=cur.marcas[Number(el.dataset.i)];cur.tem=true;if(m)m.resp.splice(Number(el.dataset.j),1);modalCliente(fm.dataset.id||'',cur)},
-  minhaConta:function(){modalConta()},
+  minhaConta:function(){ui.soAtras=false;ui.tab='perfil';closeModal();render();window.scrollTo(0,0)},
+  pfFotoDel:function(){var u=usuarioLogado();if(!u||!u.foto)return;delete u.foto;commit();toast('Foto removida.')},
   sair:function(){
     var u=usuarioLogado();if(u)logAtv('Saiu do sistema',u.nome);
     ui.sessaoId='';try{sessionStorage.removeItem('wd-sess')}catch(e){}
@@ -5406,7 +5447,7 @@ var forms={
       ui.falhas=0;ui.sessaoId=u.id;try{sessionStorage.setItem('wd-sess',u.id)}catch(e){}
       S.usuarioId=u.id;ui.tab='painel';$('#lg-pass').value='';err.hidden=true;
       document.body.classList.add('entrando');setTimeout(function(){document.body.classList.remove('entrando')},2400);
-      logAtv('Entrou no sistema',u.nome);commit();toast('Olá, '+u.nome+'!');
+      logAtv('Entrou no sistema',u.nome);commit();toast('Olá, '+apelidoDe(u)+'!');
     }
     if(window.WDcloud&&window.WDcloud.nuvem){
       var boxN=$('.lgp'),inpN=$('#lg-pass'),animN=!(window.__testeLogin||reduzMov()||!boxN);
@@ -5450,6 +5491,12 @@ var forms={
         setTimeout(function(){inp.value='';box.dataset.len='0';box.dataset.estado='digitando';ui.lgBusy=false;lgpAtualiza();inp.focus()},1150);
       }
     },1000);
+  },
+  perfil:function(fd){
+    var u=usuarioLogado();if(!u)return;
+    var a=String(fd.get('apelido')||'').trim().slice(0,24);
+    if(a)u.apelido=a;else delete u.apelido;
+    commit();toast(a?'Apelido salvo. Olá, '+a+'!':'Apelido removido.');
   },
   senha:function(fd){
     var u=usuarioLogado();if(!u)return;
@@ -5536,9 +5583,12 @@ var forms={
   }
 };
 
+/* a janela só fecha se o clique COMEÇOU fora dela: arrastar o mouse de dentro para fora não fecha */
+var modalApertouFora=false;
+document.addEventListener('pointerdown',function(e){modalApertouFora=!!(e.target&&e.target.id==='modal')},true);
 document.addEventListener('click',function(e){
   if(!e.target.closest('.menuwrap'))closeMenus();
-  if(e.target.id==='modal'){closeModal();return}
+  if(e.target.id==='modal'){if(modalApertouFora)closeModal();modalApertouFora=false;return}
   var el=e.target.closest('[data-act]');if(!el)return;
   var fn=actions[el.dataset.act];if(fn)fn(el.dataset.id,el);
 });
@@ -5563,6 +5613,12 @@ document.addEventListener('change',function(e){
   if(e.target.name==='horarioModo'){var hw=e.target.closest('form').querySelector('.h-wrap');if(hw)hw.hidden=e.target.value==='livre';return}
   if(e.target.id==='vs-file2'){vsImpDireto(e.target);e.target.value='';return}
   if(e.target.id==='vs-file'){vsImpLer(e.target);return}
+  if(e.target.id==='pf-file'){
+    var pfF=e.target.files&&e.target.files[0],pfU=usuarioLogado();if(!pfF||!pfU)return;
+    if(!/^image\//.test(pfF.type)){toast('Escolha um arquivo de imagem.');return}
+    lerFotoPerfil(pfF,function(d){if(!d){toast('Não consegui ler essa imagem.');return}pfU.foto=d;commit();toast('Foto atualizada.')});
+    return;
+  }
   if(e.target.id==='imp-file'){impLer(e.target);return}
   if(e.target.id==='p-unit'){var uf2=e.target.closest('form'),n2=uf2.querySelectorAll('[name=itData]').length,u2=Number(e.target.value)||0,ov=$('#orc-val'),tt2=$('#imp-tot');if(ov)ov.value=Math.round(n2*u2*100)/100;if(tt2)tt2.textContent=n2+' linha'+(n2===1?'':'s')+' × '+brl(u2)+' = '+brl(n2*u2)+'. O valor do orçamento acompanha este total.';return}
   if(e.target.id==='eq-cid'){ui.eqCidade=e.target.value;render();return}

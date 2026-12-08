@@ -15,12 +15,19 @@ const V = '10.14.1';
 const configurado = firebaseConfig && firebaseConfig.apiKey && !/^COLE/.test(firebaseConfig.apiKey);
 const DOM = (firebaseConfig && firebaseConfig.authDomain) || 'welldone-os.firebaseapp.com';
 
-// indicador de estado da nuvem (canto inferior esquerdo)
+// aviso de problema com a nuvem (canto inferior esquerdo)
 const pill = document.createElement('div');
 pill.setAttribute('role', 'status');
 pill.style.cssText = 'position:fixed;left:12px;bottom:12px;z-index:9999;font:600 12px/1 system-ui,sans-serif;padding:8px 12px;border-radius:999px;border:1px solid rgba(128,128,128,.35);background:rgba(20,24,34,.88);color:#fff;pointer-events:none;backdrop-filter:blur(6px)';
+pill.style.display = 'none';
 document.body.appendChild(pill);
-function status(t, cor) { pill.textContent = t; pill.style.borderColor = cor || 'rgba(128,128,128,.35)'; }
+// só aparece quando há problema (erro ao salvar, sem conexão); no dia a dia fica escondido
+function status(t, cor) {
+  const erro = cor === '#DC2626';
+  pill.textContent = t;
+  pill.style.display = erro ? '' : 'none';
+  pill.style.borderColor = erro ? cor : 'rgba(128,128,128,.35)';
+}
 
 // "Léo Souza" -> "leo.souza"; mantém ponto, hífen e sublinhado
 function slug(t) {
