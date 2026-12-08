@@ -1780,7 +1780,7 @@ html[data-dens=compacto] .tcard .bar .btn+.btn{margin-left:0}
 .vs-fm{min-width:128px;font-weight:600}
 .vs-cu{min-width:92px;text-align:right}
 .fm0{background:#E3D5F5;color:#2a1650}.fm1{background:#D3EBD6;color:#123d1b}.fm2{background:#FBE0B8;color:#4a2c00}.fm3{background:#CFE6F7;color:#0e3550}.fm4{background:#F8D3E2;color:#541030}.fm5{background:#E4E4E0;color:#222}
-.vs-ac{white-space:nowrap}
+.vs-ac{white-space:nowrap}.vs-acr{display:flex;align-items:center;gap:4px;min-height:32px}.vs-acr .vs-x{margin-left:auto}
 .vs-b{width:26px;height:26px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--muted);font-weight:800;cursor:pointer;margin-left:3px}
 .vs-b.on{background:var(--tally);color:#fff;border-color:var(--tally)}
 .vs-b:hover{color:var(--ink);border-color:var(--ink)}
@@ -4006,7 +4006,7 @@ function vsTotais(c){
   c.linhas.forEach(function(l){
     var d=Number(l.dia)||0;dias+=d;custo+=vsNum(l.custo);
     if(l.filmmaker)porFm[l.filmmaker]=(porFm[l.filmmaker]||0)+vsNum(l.custo);
-    if(d&&l.entrada)mat++;if(l.download==='SIM')dl++;if(l.prob)prob++;
+    if(d&&l.entrada)mat++;if(l.download==='SIM')dl++;if(l.prob)prob++;(l.extra||[]).forEach(function(x){if(x.prob)prob++});
   });
   var entrada=dias*vsNum(c.valorDiaria);
   return {dias:dias,custo:custo,entrada:entrada,saldo:entrada-custo,porFm:porFm,mat:mat,dl:dl,prob:prob};
@@ -4019,6 +4019,7 @@ function vsFmOpts(sel,cid){
   if(sel&&sel!=='proprio'&&!fs.some(function(f){return f.id===sel})){var o=forn(sel);if(o)fs.push(o)}
   return '<option value="">—</option><option value="proprio"'+(sel==='proprio'?' selected':'')+'>Mateus (próprio)</option>'+fs.map(function(f){return '<option value="'+esc(f.id)+'"'+(f.id===sel?' selected':'')+'>'+esc(f.nome)+'</option>'}).join('')+(vazio?'<option value="" disabled>Nenhum filmmaker cadastrado em '+esc(cid)+'</option>':'');
 }
+function vsXMarca(id,el,k){var c=vsAtual();if(!c)return;var l=c.linhas.filter(function(x){return x.id===id})[0],x=l&&l.extra&&l.extra[Number(el.dataset.i)];if(!x)return;vsSnap();x[k]=!x[k];save();el.classList.toggle('on',!!x[k]);el.setAttribute('aria-pressed',String(!!x[k]));var kp=$('#vs-kpis');if(kp)kp.innerHTML=vsKpis(c)}
 function vsTemHora(c){return (c.linhas||[]).some(function(l){return String(l.hora||'').trim()})}
 function vsRow(l,fin,th){
   return '<tr class="vsr'+(l.prob?' prob':'')+(l.ok?' ok':'')+'" data-id="'+l.id+'">'+
@@ -4037,7 +4038,7 @@ function vsRow(l,fin,th){
   '<td><select class="vs-in vs-fm '+vsFmCls(l.filmmaker)+'" aria-label="Filmmaker" data-vs="filmmaker">'+vsFmOpts(l.filmmaker,l.cidade)+'</select></td>'+
   (fin?'<td><input class="vs-in vs-cu" type="text" inputmode="decimal" aria-label="Custo em reais" data-vs="custo" placeholder="R$ -" value="'+esc(vsCuTxt(l.custo))+'"></td>':'')+
   '<td><input class="vs-in vs-w" aria-label="Observação" data-vs="obs" value="'+esc(l.obs)+'"></td>'+
-  '<td class="vs-ac"><button class="vs-b'+(l.prob?' on':'')+'" data-act="vsProb" data-id="'+l.id+'" title="Marcar com problema" aria-pressed="'+(!!l.prob)+'">!</button><button class="vs-b okb'+(l.ok?' on':'')+'" data-act="vsOk" data-id="'+l.id+'" title="Marcar como realizado" aria-label="Marcar como realizado" aria-pressed="'+(!!l.ok)+'">✓</button><button class="vs-b vs-x" data-act="vsDelLinha" data-id="'+l.id+'" title="Excluir linha" aria-label="Excluir linha">×</button></td></tr>';
+  '<td class="vs-ac"><div class="vs-stk"><div class="vs-acr"><button class="vs-b'+(l.prob?' on':'')+'" data-act="vsProb" data-id="'+l.id+'" title="Marcar com problema" aria-pressed="'+(!!l.prob)+'">!</button><button class="vs-b okb'+(l.ok?' on':'')+'" data-act="vsOk" data-id="'+l.id+'" title="Marcar como realizado" aria-label="Marcar como realizado" aria-pressed="'+(!!l.ok)+'">✓</button><button class="vs-b vs-x" data-act="vsDelLinha" data-id="'+l.id+'" title="Excluir linha" aria-label="Excluir linha">×</button></div>'+(l.extra||[]).map(function(x,i){return '<div class="vs-acr"><button class="vs-b'+(x.prob?' on':'')+'" data-act="vsXProb" data-id="'+l.id+'" data-i="'+i+'" title="Marcar este local com problema" aria-label="Marcar este local com problema" aria-pressed="'+(!!x.prob)+'">!</button><button class="vs-b okb'+(x.ok?' on':'')+'" data-act="vsXOk" data-id="'+l.id+'" data-i="'+i+'" title="Marcar este local como realizado" aria-label="Marcar este local como realizado" aria-pressed="'+(!!x.ok)+'">✓</button></div>'}).join('')+'</div></td></tr>';
 }
 function vsFoot(c,fin){
   var t=vsTotais(c),h='<div class="vs-tot"><div><span>Total de diárias</span><b>'+t.dias+'</b></div>';
@@ -4175,7 +4176,14 @@ function impParse(rows){
       var fn=String((c.fm===undefined?'':(fmDe[z]!==undefined?rows[fmDe[z]][c.fm]:rz[c.fm]))||'').trim(),fid='';
       if(fn){var nf=impNorm(fn);if(nf==='mateus'||nf==='proprio')fid='proprio';else{var ach=S.fornecedores.filter(function(f){var a=impNorm(f.nome);return a===nf||a.split(' ')[0]===nf})[0];if(ach)fid=ach.id;else ob.push('Filmmaker: '+fn)}}
       var cu=cel(c.cu),dv=c.dia===undefined?1:(parseInt(cel(c.dia),10)||0);
-      direto.push({dia:Math.max(0,Math.min(9,dv)),cidade:String(cel(c.uf)||'').trim(),shopping:shz,loja:String(cel(c.lj)||'').trim(),data:dz,tipo:String(cel(c.vis)||'').trim(),hora:String(cel(c.hr)||'').trim(),entrada:en,saida:sa,download:'',upFoto:sn(cel(c.uft)),upVideo:sn(cel(c.uvd)),filmmaker:fid,custo:(cu===''||cu==null||isNaN(Number(cu)))?'':Number(cu),obs:ob.join(' · '),prob:false});
+      var ant=direto[direto.length-1];
+      if(c.dia!==undefined&&!dv&&ant){
+        ant.extra.push({shopping:shz,loja:String(cel(c.lj)||'').trim()});
+        var tz=String(cel(c.vis)||'').trim();if(tz&&(' / '+ant.tipo+' / ').toLowerCase().indexOf(' / '+tz.toLowerCase()+' / ')<0)ant.tipo=ant.tipo?ant.tipo+' / '+tz:tz;
+        if(!ant.entrada)ant.entrada=en;if(!ant.saida)ant.saida=sa;if(!ant.data)ant.data=dz;
+        continue;
+      }
+      direto.push({extra:[],dia:Math.max(0,Math.min(9,dv)),cidade:String(cel(c.uf)||'').trim(),shopping:shz,loja:String(cel(c.lj)||'').trim(),data:dz,tipo:String(cel(c.vis)||'').trim(),hora:String(cel(c.hr)||'').trim(),entrada:en,saida:sa,download:'',upFoto:sn(cel(c.uft)),upVideo:sn(cel(c.uvd)),filmmaker:fid,custo:(cu===''||cu==null||isNaN(Number(cu)))?'':Number(cu),obs:ob.join(' · '),prob:false});
     }
   }
   var gr={},ordem=[],nLin=0,nSem=0,ultDt='',ultUf='';
@@ -4209,7 +4217,7 @@ var VS_IMP=null,VS_UNDO=[];
 function vsSnap(){var j=JSON.stringify(S.visib||[]);if(VS_UNDO[VS_UNDO.length-1]===j)return;VS_UNDO.push(j);if(VS_UNDO.length>40)VS_UNDO.shift()}
 function vsDesfazer(){if(!VS_UNDO.length){toast('Nada para desfazer.');return}S.visib=JSON.parse(VS_UNDO.pop());commit();toast('Ação desfeita.')}
 function vsLinhasPlan(res){
-  if(res.direto&&res.direto.length)return res.direto.map(function(l){l.id=uid();l.extra=[];return l});
+  if(res.direto&&res.direto.length)return res.direto.map(function(l){l.id=uid();l.extra=l.extra||[];return l});
   return res.itens.map(function(it){var lc=it.locs||[{shopping:it.desc,loja:''}];
     return {id:uid(),dia:1,extra:lc.slice(1).map(function(x){return {shopping:x.shopping,loja:x.loja}}),cidade:it.uf,shopping:lc[0].shopping,loja:lc[0].loja,data:it.data,tipo:it.tipo||'',hora:it.hora||'',entrada:'',saida:'',download:'',upFoto:'',upVideo:'',filmmaker:'',custo:'',obs:'',prob:false}});
 }
@@ -5209,7 +5217,9 @@ var actions={
   vsDel:function(id){vsSnap();var c=vsLista().filter(function(x){return x.id===id})[0];if(!c||!confirm('Excluir a campanha '+c.nome+' e todas as suas linhas?'))return;S.visib=S.visib.filter(function(x){return x.id!==id});ui.vsSel='';logAtv('Campanha de visibilidade excluída: '+c.nome);commit()},
   vsLinha:function(){var c=vsAtual();if(!c)return;vsSnap();var u=c.linhas[c.linhas.length-1]||{};c.linhas.push({id:uid(),dia:1,extra:[],cidade:u.cidade||'',shopping:'',loja:u.loja||'',data:'',tipo:'',hora:'',entrada:'',saida:'',download:'',filmmaker:'',custo:'',obs:'',prob:false});commit();var ins=document.querySelectorAll('#vs-body tr:last-child input');if(ins[2])ins[2].focus()},
   vsAddLoc:function(id){var c=vsAtual();if(!c)return;var l=c.linhas.filter(function(x){return x.id===id})[0];if(!l)return;vsSnap();(l.extra=l.extra||[]).push({shopping:'',loja:''});commit()},
-  vsDelLoc:function(id,el){var c=vsAtual();if(!c)return;var l=c.linhas.filter(function(x){return x.id===id})[0];if(!l||!l.extra)return;vsSnap();l.extra.splice(Number(el.dataset.i),1);commit()},
+  vsXProb:function(id,el){vsXMarca(id,el,'prob')},
+vsXOk:function(id,el){vsXMarca(id,el,'ok')},
+vsDelLoc:function(id,el){var c=vsAtual();if(!c)return;var l=c.linhas.filter(function(x){return x.id===id})[0];if(!l||!l.extra)return;vsSnap();l.extra.splice(Number(el.dataset.i),1);commit()},
   vsDelLinha:function(id){var c=vsAtual();if(!c)return;vsSnap();c.linhas=c.linhas.filter(function(x){return x.id!==id});commit()},
   vsDesfazer:function(){vsDesfazer()},
   vsArquivar:function(id){var c=vsLista().filter(function(x){return x.id===id})[0];if(!c)return;vsSnap();c.arq=true;ui.vsSel='';commit();toast('Campanha arquivada. Ela fica em Arquivadas.')},
@@ -5887,5 +5897,13 @@ render();
 })();
 </script>
 <script type="module" src="cloud.js"></script>
+<script>
+(function(){var w=null,x0=0,y0=0,s0=0,arr=false;
+document.addEventListener('mousedown',function(e){if(e.button!==0)return;var t=e.target;if(!t.closest||t.closest('select'))return;w=t.closest('.vs-wrap');if(!w)return;x0=e.clientX;y0=e.clientY;s0=w.scrollLeft;arr=false},true);
+document.addEventListener('mousemove',function(e){if(!w)return;var dx=e.clientX-x0;if(!arr){if(Math.abs(dx)<8||Math.abs(dx)<Math.abs(e.clientY-y0))return;arr=true;w.classList.add('vs-pan');if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();var sl=window.getSelection&&window.getSelection();if(sl)sl.removeAllRanges()}e.preventDefault();w.scrollLeft=s0-dx},true);
+document.addEventListener('mouseup',function(){if(!w)return;var foi=arr,el=w;w=null;arr=false;if(foi){el.classList.remove('vs-pan');var f=function(ev){ev.stopPropagation();ev.preventDefault();document.removeEventListener('click',f,true)};document.addEventListener('click',f,true);setTimeout(function(){document.removeEventListener('click',f,true)},50)}},true);
+})();
+</script>
+<style>.vs-wrap{cursor:grab}.vs-wrap.vs-pan,.vs-wrap.vs-pan *{cursor:grabbing!important;user-select:none!important}</style>
 </body>
 </html>
