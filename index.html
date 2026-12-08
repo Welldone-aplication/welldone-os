@@ -4158,15 +4158,32 @@ function impData(v){
 function impParse(rows){
   var hi=-1,c={};
   rows.forEach(function(r,i){if(hi>=0)return;var ns=r.map(impNorm);
-    if(ns.indexOf('shopping')>=0&&ns.some(function(n){return n.indexOf('data')===0})){hi=i;ns.forEach(function(n,j){if(n==='estado')c.uf=j;else if(n==='shopping')c.sh=j;else if(n==='loja')c.lj=j;else if(n.indexOf('data a')===0)c.da=j;else if(n.indexOf('visibilidade')>=0&&n.indexOf('data')<0)c.vis=j;else if(n.indexOf('data da film')===0)c.df=j;else if(n==='hora'||n==='horario')c.hr=j})}});
+    if(ns.indexOf('shopping')>=0&&ns.some(function(n){return n.indexOf('data')===0})){hi=i;ns.forEach(function(n,j){if(n==='estado'||n==='cidade'||n==='uf')c.uf=j;else if(n==='diaria'||n==='diarias')c.dia=j;else if(n.indexOf('entrada')===0)c.ent=j;else if(n.indexOf('saida')===0)c.sai=j;else if(n.indexOf('filmmaker')===0)c.fm=j;else if(n.indexOf('custo')===0)c.cu=j;else if(n==='upload foto')c.uft=j;else if(n==='upload video')c.uvd=j;else if(n==='data')c.da=j;else if(n==='shopping')c.sh=j;else if(n==='loja')c.lj=j;else if(n.indexOf('data a')===0)c.da=j;else if(n.indexOf('visibilidade')>=0&&n.indexOf('data')<0)c.vis=j;else if(n.indexOf('data da film')===0)c.df=j;else if(n==='hora'||n==='horario')c.hr=j})}});
   if(hi<0||c.sh===undefined)return null;
   var titulo='';for(var k=0;k<hi&&!titulo;k++){var tv=rows[k][c.uf!==undefined?c.uf:c.sh];if(typeof tv==='string'&&tv.trim())titulo=tv.trim()}
+  var direto=null;
+  if(c.dia!==undefined||c.fm!==undefined){
+    direto=[];var mg=rows._m||[],fmDe={};
+    if(c.fm!==undefined)mg.forEach(function(m){if(m.s.c<=c.fm&&m.e.c>=c.fm)for(var q=m.s.r+1;q<=m.e.r;q++)fmDe[q]=m.s.r});
+    var sn=function(v){var n=impNorm(v);return n==='sim'||n==='ok'||n==='x'?'SIM':(n==='nao'?'NÃO':'')};
+    for(var z=hi+1;z<rows.length;z++){
+      var rz=rows[z],shz=String(rz[c.sh]||'').trim();if(!shz)continue;
+      var cel=function(j){return j===undefined?'':rz[j]},dz=impData(cel(c.da)),ob=[];
+      var dtx=String(cel(c.da)==null?'':cel(c.da)).trim();if(!dz&&dtx)ob.push('Data: '+dtx);
+      var en=impData(cel(c.ent)),sa=impData(cel(c.sai));
+      if(en&&sa&&sa<en)sa=(Number(sa.slice(0,4))+1)+sa.slice(4);
+      var fn=String((c.fm===undefined?'':(fmDe[z]!==undefined?rows[fmDe[z]][c.fm]:rz[c.fm]))||'').trim(),fid='';
+      if(fn){var nf=impNorm(fn);if(nf==='mateus'||nf==='proprio')fid='proprio';else{var ach=S.fornecedores.filter(function(f){var a=impNorm(f.nome);return a===nf||a.split(' ')[0]===nf})[0];if(ach)fid=ach.id;else ob.push('Filmmaker: '+fn)}}
+      var cu=cel(c.cu),dv=c.dia===undefined?1:(parseInt(cel(c.dia),10)||0);
+      direto.push({dia:Math.max(0,Math.min(9,dv)),cidade:String(cel(c.uf)||'').trim(),shopping:shz,loja:String(cel(c.lj)||'').trim(),data:dz,tipo:String(cel(c.vis)||'').trim(),hora:String(cel(c.hr)||'').trim(),entrada:en,saida:sa,download:'',upFoto:sn(cel(c.uft)),upVideo:sn(cel(c.uvd)),filmmaker:fid,custo:(cu===''||cu==null||isNaN(Number(cu)))?'':Number(cu),obs:ob.join(' · '),prob:false});
+    }
+  }
   var gr={},ordem=[],nLin=0,nSem=0,ultDt='',ultUf='';
   for(var i=hi+1;i<rows.length;i++){
     var r=rows[i],sh=String(r[c.sh]||'').trim(),ufr=String(c.uf!==undefined?r[c.uf]:'').trim();if(!sh)continue;
     nLin++;
     var dt=impData(c.da!==undefined?r[c.da]:'')||impData(c.df!==undefined?r[c.df]:'');
-    if(dt)ultDt=dt;else dt=ultDt;
+    var dtRaw=String((c.da!==undefined?r[c.da]:'')==null?'':(c.da!==undefined?r[c.da]:'')).trim();if(dt)ultDt=dt;else if(!dtRaw||!direto)dt=ultDt;
     if(ufr)ultUf=ufr;else ufr=ultUf;
     if(!dt){nSem++;continue}
     var uf=ufr.length<=2?ufr.toUpperCase():ufr.charAt(0).toUpperCase()+ufr.slice(1).toLowerCase(),key=dt+'|'+uf.toLowerCase();
@@ -4184,13 +4201,15 @@ function impParse(rows){
   }
   var itens=ordem.map(function(k){var g=gr[k],n=g.nomes,t=n.length>1?n.slice(0,-1).join(', ')+' e '+n[n.length-1]:n[0];return {q:1,data:g.data,uf:g.uf,desc:(g.vis?g.vis+' ':'')+t,tipo:g.tipo,hora:g.hora,locs:g.locs}});
   itens.sort(function(a,b){return a.data.localeCompare(b.data)||a.uf.localeCompare(b.uf)});
-  return {titulo:titulo,itens:itens,linhas:nLin,semData:nSem};
+  return {titulo:titulo,itens:itens,linhas:nLin,semData:nSem,direto:direto};
 }
-function impResumo(res,txt){return txt+(res.linhas&&res.linhas!==res.itens.length?' ('+res.linhas+' linhas da planilha'+(res.semData?', '+res.semData+' sem data foram ignoradas':'')+')':'')}
+function impLinhas(ws){var rows=XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:''});rows._m=ws['!merges']||[];return rows}
+function impResumo(res,txt){if(res.direto&&res.direto.length)return txt;return txt+(res.linhas&&res.linhas!==res.itens.length?' ('+res.linhas+' linhas da planilha'+(res.semData?', '+res.semData+' sem data foram ignoradas':'')+')':'')}
 var VS_IMP=null,VS_UNDO=[];
 function vsSnap(){var j=JSON.stringify(S.visib||[]);if(VS_UNDO[VS_UNDO.length-1]===j)return;VS_UNDO.push(j);if(VS_UNDO.length>40)VS_UNDO.shift()}
 function vsDesfazer(){if(!VS_UNDO.length){toast('Nada para desfazer.');return}S.visib=JSON.parse(VS_UNDO.pop());commit();toast('Ação desfeita.')}
 function vsLinhasPlan(res){
+  if(res.direto&&res.direto.length)return res.direto.map(function(l){l.id=uid();l.extra=[];return l});
   return res.itens.map(function(it){var lc=it.locs||[{shopping:it.desc,loja:''}];
     return {id:uid(),dia:1,extra:lc.slice(1).map(function(x){return {shopping:x.shopping,loja:x.loja}}),cidade:it.uf,shopping:lc[0].shopping,loja:lc[0].loja,data:it.data,tipo:it.tipo||'',hora:it.hora||'',entrada:'',saida:'',download:'',upFoto:'',upVideo:'',filmmaker:'',custo:'',obs:'',prob:false}});
 }
@@ -4201,8 +4220,8 @@ function vsImpLer(inp){
     r.onload=function(){
       try{
         var wb=XLSX.read(new Uint8Array(r.result),{type:'array',cellDates:true}),ws=wb.Sheets[wb.SheetNames[0]];
-        var res=impParse(XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:''}));
-        if(!res||!res.itens.length){VS_IMP=null;if(out)out.textContent='Não achei as colunas Estado, Shopping e Data ação nessa planilha.';return}
+        var res=impParse(impLinhas(ws));
+        if(!res||(!res.itens.length&&!(res.direto&&res.direto.length))){VS_IMP=null;if(out)out.textContent='Não achei as colunas Estado, Shopping e Data ação nessa planilha.';return}
         VS_IMP=vsLinhasPlan(res);
         if(out)out.textContent=impResumo(res,VS_IMP.length+' diária'+(VS_IMP.length===1?'':'s')+' lida'+(VS_IMP.length===1?'':'s')+' da planilha')+'. Elas entram na tabela ao salvar.';
         var nm=$('#vs-nome');if(nm&&!nm.value.trim()&&res.titulo)nm.value=res.titulo;
@@ -4218,8 +4237,8 @@ function vsImpDireto(inp){
     r.onload=function(){
       try{
         var wb=XLSX.read(new Uint8Array(r.result),{type:'array',cellDates:true}),ws=wb.Sheets[wb.SheetNames[0]];
-        var res=impParse(XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:''}));
-        if(!res||!res.itens.length){toast('Não achei as colunas Estado, Shopping e Data ação nessa planilha.');return}
+        var res=impParse(impLinhas(ws));
+        if(!res||(!res.itens.length&&!(res.direto&&res.direto.length))){toast('Não achei as colunas Estado, Shopping e Data ação nessa planilha.');return}
         var ls=vsLinhasPlan(res),c=vsAtual();vsSnap();
         if(c)c.linhas=c.linhas.concat(ls);
         else{c={id:uid(),nome:res.titulo||'Nova campanha',marca:'',valorDiaria:1500,drive:'',linhas:ls};S.visib.push(c);ui.vsSel=c.id}
@@ -4250,7 +4269,7 @@ function impLer(inp){
     r.onload=function(){
       try{
         var wb=XLSX.read(new Uint8Array(r.result),{type:'array',cellDates:true}),ws=wb.Sheets[wb.SheetNames[0]];
-        var res=impParse(XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:''}));
+        var res=impParse(impLinhas(ws));
         if(!res||!res.itens.length){toast('Não achei as colunas Estado, Shopping e Data ação nessa planilha.');return}
         var vv=lerForm(fm);
         vv.itData=res.itens.map(function(x){return x.data});vv.itUf=res.itens.map(function(x){return x.uf});vv.itDesc=res.itens.map(function(x){return x.desc});
