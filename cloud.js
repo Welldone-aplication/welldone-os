@@ -7,8 +7,14 @@
 // Quem pode entrar é decidido pelo GESTOR, dentro do app (tela Acesso):
 //   /acessos/{uid}     uma conta liberada (login, perfil). Só gestor cria, muda e apaga.
 //   /logins/{usuario}  qual conta vale para aquele usuário (muda quando o gestor redefine a senha).
-//   /welldone/estado   os dados do app. Só contas liberadas leem e gravam.
 // Criar conta no Firebase é aberto, mas uma conta sem documento em /acessos não lê nada (ver firestore.rules).
+//
+// Os dados ficam em três documentos, e cada conta só recebe os que o perfil dela pode ler:
+//   /welldone/base   todos os perfis: agenda, demandas, equipe (sem Pix nem valores), clientes (nome e marcas)
+//   /welldone/oper   gestor e assistente: pagamentos, orçamentos, contatos, Pix e documento da equipe, atividade
+//   /welldone/fin    só gestor: fluxo de caixa, custos fixos, impostos, valor por diária, custos
+//   /welldone/estado formato antigo (tudo junto). Fica só como cópia, legível pelo gestor.
+// Quem divide e junta os dados é o app (WDapp.separar / WDapp.juntar em index.html).
 import { firebaseConfig } from './firebase-config.js';
 
 const V = '10.14.1';
@@ -91,44 +97,84 @@ async function iniciar() {
   const app = P.initializeApp(firebaseConfig);
   const auth = A.getAuth(app);
   const db = F.getFirestore(app);
-  const ref = F.doc(db, 'welldone', 'estado');
+  const refBase = F.doc(db, 'welldone', 'base');
+  const refOper = F.doc(db, 'welldone', 'oper');
+  const refFin = F.doc(db, 'welldone', 'fin');
+  const refAntigo = F.doc(db, 'welldone', 'estado');
   const refAcesso = uid => F.doc(db, 'acessos', uid);
   const refLogin = s => F.doc(db, 'logins', s);
 
   let ultimaRev = 0, timer = null, pendente = false, ativo = false, emLogin = false, carregadoPara = '';
+  let nivel = 'base'; // o que esta conta pode ler: 'fin' (gestor), 'oper' (assistente) ou 'base'
+  const nivelDe = perfil => perfil === 'gestor' ? 'fin' : perfil === 'assistente' ? 'oper' : 'base';
 
   // ---- sincronização dos dados ----
-  function empacotar() {
-    return { rev: Date.now(), por: (auth.currentUser && auth.currentUser.email) || '', json: JSON.stringify(window.WDapp.estado()) };
-  }
   async function enviar() {
     timer = null;
     if (!ativo) return;
     try {
       status('Salvando…');
-      const d = empacotar();
-      await F.setDoc(ref, d);
-      ultimaRev = d.rev; pendente = false;
+      const p = window.WDapp.separar(); // só traz as partes que esta conta pode gravar
+      const rev = Date.now(), por = (auth.currentUser && auth.currentUser.email) || '';
+      const b = F.writeBatch(db);
+      b.set(refBase, { rev, por, json: JSON.stringify(p.base) });
+      if (p.oper) b.set(refOper, { rev, por, json: JSON.stringify(p.oper) });
+      if (p.fin) b.set(refFin, { rev, por, json: JSON.stringify(p.fin) });
+      await b.commit();
+      ultimaRev = rev; pendente = false;
       status('Salvo na nuvem ✓', '#16A06A');
     } catch (e) {
       console.error(e);
       status(cod(e) === 'invalid-argument' ? 'Dados grandes demais para a nuvem (limite de 1 MB)' : 'Erro ao salvar na nuvem', '#DC2626');
     }
   }
+  const parte = async r => { const d = await F.getDoc(r); return d.exists() ? JSON.parse(d.data().json) : null; };
   async function puxar(forcar) {
-    const snap = await F.getDoc(ref);
-    if (!snap.exists()) { ativo = true; await enviar(); return; } // primeira vez: sobe o estado deste aparelho
+    const snap = await F.getDoc(refBase);
+    if (!snap.exists()) {
+      // banco ainda no formato antigo, ou vazio: só o gestor inicia
+      if (nivel !== 'fin') { const e = new Error('sem-base'); e.code = 'sem-base'; throw e; }
+      const ant = await F.getDoc(refAntigo);
+      if (ant.exists()) window.WDapp.aplicar(JSON.parse(ant.data().json), 'fin'); // converte o formato antigo
+      else window.WDapp.nivel('fin');                                              // primeira vez: sobe o estado deste aparelho
+      ativo = true; await enviar();
+      return;
+    }
     const d = snap.data();
     if (!forcar && (d.rev <= ultimaRev || pendente || window.WDapp.ocupado())) return;
-    window.WDapp.aplicar(JSON.parse(d.json));
+    const [oper, fin] = await Promise.all([nivel !== 'base' ? parte(refOper) : null, nivel === 'fin' ? parte(refFin) : null]);
+    const p = { base: JSON.parse(d.json) };
+    if (oper) p.oper = oper;
+    if (fin) p.fin = fin;
+    const mudou = window.WDapp.aplicar(window.WDapp.juntar(p), nivel);
     ultimaRev = d.rev;
     status('Sincronizado ✓', '#16A06A');
+    if (mudou) { ativo = true; pendente = true; clearTimeout(timer); timer = setTimeout(enviar, 300); } // incorporou filas de outros perfis
   }
   async function carregar() {
     status('Carregando da nuvem…');
     await puxar(true);
     ativo = true;
     carregadoPara = (auth.currentUser && auth.currentUser.email) || '';
+    escutar();
+  }
+  // alguém salvou em outro aparelho: busca na hora (com janela aberta ou mudança local pendente, fica para depois)
+  let parar = null, reTentar = null;
+  function pararEscuta() { clearTimeout(reTentar); if (parar) { try { parar(); } catch (e) {} parar = null; } }
+  function escutar() {
+    pararEscuta();
+    parar = F.onSnapshot(refBase, snap => {
+      if (!ativo || !snap.exists()) return;
+      const d = snap.data();
+      if (!d || d.rev <= ultimaRev) return;
+      const tenta = () => {
+        clearTimeout(reTentar);
+        if (!ativo) return;
+        if (pendente || window.WDapp.ocupado()) { reTentar = setTimeout(tenta, 4000); return; }
+        puxar(false).catch(console.error);
+      };
+      tenta();
+    }, e => console.error(e));
   }
 
   // ---- contas ----
@@ -143,7 +189,7 @@ async function iniciar() {
     try { const d = await F.getDoc(refAcesso(u.uid)); return d.exists() ? d.data() : null; }
     catch (e) { if (cod(e) === 'permission-denied') return null; throw e; }
   }
-  async function sairSilencioso() { ativo = false; carregadoPara = ''; try { await A.signOut(auth); } catch (e) {} }
+  async function sairSilencioso() { ativo = false; carregadoPara = ''; pararEscuta(); try { await A.signOut(auth); } catch (e) {} }
   // cria uma conta nova sem derrubar a sessão do gestor (usa um app secundário, só na memória)
   async function criarConta(s, senha) {
     const sec = P.initializeApp(firebaseConfig, 'criador-' + Date.now());
@@ -189,7 +235,13 @@ async function iniciar() {
         const cred = await A.signInWithEmailAndPassword(auth, email, senha);
         const ac = await acessoAtual();
         if (!ac) { await sairSilencioso(); return { ok: false, msg: 'Esse acesso não está liberado. Fale com o gestor.' }; }
-        await carregar();
+        nivel = nivelDe(ac.perfil);
+        try { await carregar(); }
+        catch (e) {
+          if (cod(e) !== 'sem-base') throw e;
+          await sairSilencioso();
+          return { ok: false, msg: 'O sistema ainda não foi iniciado na nuvem. O gestor precisa entrar primeiro.' };
+        }
         const id = window.WDapp.achar(ac.login || s);
         if (!id) { await sairSilencioso(); return { ok: false, msg: 'A senha está certa, mas o usuário "' + (ac.login || s) + '" não existe mais no app. Fale com o gestor.' }; }
         return { ok: true, id, uid: cred.user.uid, email };
@@ -305,7 +357,7 @@ async function iniciar() {
 
   A.onAuthStateChanged(auth, async u => {
     if (!u) {
-      ativo = false; carregadoPara = '';
+      ativo = false; carregadoPara = ''; pararEscuta();
       status('Entre para sincronizar');
       if (!emLogin) window.WDapp.sairLocal(); // sem sessão na nuvem, o app volta para a tela de entrada
       return;
@@ -314,6 +366,7 @@ async function iniciar() {
     try {
       const ac = await acessoAtual();
       if (!ac) { await sairSilencioso(); return; } // conta que perdeu o acesso
+      nivel = nivelDe(ac.perfil);
       await carregar();
       // aba nova ou página recarregada com a sessão ainda válida: entra direto
       if (!window.WDapp.logado()) {
@@ -322,6 +375,7 @@ async function iniciar() {
       }
     } catch (e) {
       console.error(e);
+      if (cod(e) === 'sem-base') { await sairSilencioso(); return; }
       status('Sem conexão com a nuvem', '#DC2626');
     }
   });

@@ -9,13 +9,32 @@ service cloud.firestore {
     function membro() {
       return logado() && exists(/databases/$(database)/documents/acessos/$(request.auth.uid));
     }
+    function perfil() {
+      return get(/databases/$(database)/documents/acessos/$(request.auth.uid)).data.perfil;
+    }
     function gestor() {
-      return membro() && get(/databases/$(database)/documents/acessos/$(request.auth.uid)).data.perfil == 'gestor';
+      return membro() && perfil() == 'gestor';
+    }
+    function operacao() {
+      return membro() && perfil() in ['gestor', 'assistente'];
     }
 
-    // Dados do app: so contas liberadas.
-    match /welldone/{doc} {
+    // Dados do app, separados por quem pode ler.
+    // base: todos os perfis (agenda, demandas, equipe sem Pix nem valores, clientes so com nome e marcas).
+    match /welldone/base {
       allow read, write: if membro();
+    }
+    // oper: gestor e assistente (contatos dos clientes, e-mail da equipe).
+    match /welldone/oper {
+      allow read, write: if operacao();
+    }
+    // fin: so gestor (pagamentos, orcamentos, fluxo de caixa, impostos, Pix, valores, atividade).
+    match /welldone/fin {
+      allow read, write: if gestor();
+    }
+    // formato antigo (tudo junto): fica so como copia, o gestor le e ninguem grava.
+    match /welldone/estado {
+      allow read: if gestor();
     }
 
     // Quem pode entrar: um documento por conta. So gestor cria, muda e apaga.
