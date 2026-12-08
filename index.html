@@ -2503,7 +2503,7 @@ function locaisBlock(d){
 }
 function mapLink(local){return 'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(local)}
 function rotaLink(ds){var pts=[];ds.forEach(function(d){var sh=shoppingsDe(d);if(!sh.length&&d.local)sh=[d.local];sh.forEach(function(x){pts.push(encodeURIComponent(x))})});return 'https://www.google.com/maps/dir/'+pts.join('/')}
-function mapBtn(d){var sh=shoppingsDe(d);var href=sh.length>1?rotaLink([d]):mapLink(sh[0]||d.local||'');return '<a class="btn sec sm" href="'+esc(href)+'" target="_blank" rel="noopener noreferrer">Ver no mapa</a>'+matBtn(d)}
+function mapBtn(d){var sh=shoppingsDe(d);if(!sh.length&&!d.local)return matBtn(d);var href=sh.length>1?rotaLink([d]):mapLink(sh[0]||d.local||'');return '<a class="btn sec sm" href="'+esc(href)+'" target="_blank" rel="noopener noreferrer">Ver no mapa</a>'+matBtn(d)}
 function fmtTam(b){b=Number(b)||0;if(b>=1e9)return (b/1e9).toFixed(1).replace('.',',')+' GB';if(b>=1e6)return Math.round(b/1e6)+' MB';return Math.max(1,Math.round(b/1e3))+' KB'}
 function matDe(d){var m=d.material=d.material||{};['bruto','editado','final'].forEach(function(k){m[k]=m[k]||[]});m.na=m.na||{};return m}
 function matStatus(d){var m=d.material||{},na=m.na||{};function st(k){return na[k]?'na':((m[k]||[]).length?'ok':'pend')}return {bruto:st('bruto'),editado:st('editado')}}
@@ -2711,6 +2711,8 @@ function viewPainel(){
     entHoje.forEach(function(x){h+='<div class="hwho" style="font-size:16px">'+esc(x.titulo)+'</div><div class="hwhere">'+(x.cliente?esc(x.cliente)+'. ':'')+(x.edicaoId?'Edição: '+esc(nomeDe(x.edicaoId))+'.':'')+'</div>'});
     h+='</div></div>';
   }
+  var pvH=vsDoDia(t);
+  if(pvH.length){h+='<div class="hrow"><div class="htime" style="font-size:14px;padding-top:6px">PUIG</div><div>';pvH.forEach(function(e){h+='<div class="hwho" style="font-size:16px">'+esc(e.t.replace(/^PUIG /,''))+'</div><div class="hwhere">'+esc([e.h,e.f].filter(Boolean).join(' · '))+'</div>'});h+='</div><div class="rowfoot"><button class="btn sec sm" data-act="abrirVisib">Abrir visibilidades</button></div></div>'}
   h+='<div class="bar" style="margin:14px 0 0"><button class="btn" data-act="lembrarTodos"'+(sem?'':' disabled')+'>Enviar lembretes de hoje</button><button class="btn sec" data-act="novaDiaria">Nova diária</button>'+(hoje.length?'<a class="btn sec" href="'+esc(rotaLink(hoje))+'" target="_blank" rel="noopener noreferrer">Ver rota do dia no mapa</a>':'')+'</div></section>';
 
   h+='<aside class="mailcol">'+(verFin?finCard()+mailCard():'')+postitZona('dir')+'</aside>';
@@ -2721,10 +2723,11 @@ function viewPainel(){
     var ds=addDays(t,i);
     var dl=S.diarias.filter(function(d){return d.data===ds}).sort(function(a,b){return hkey(a).localeCompare(hkey(b))});
     var en2=verDem?S.tarefas.filter(function(x){return dueOf(x)===ds&&aberta(x)}):[];
-    if(!dl.length&&!en2.length)continue;
+    var pv2=vsDoDia(ds);
+    if(!dl.length&&!en2.length&&!pv2.length)continue;
     algum=true;
-    var chips=dl.slice(0,3).map(function(d){return '<span class="pchip">'+esc(hh(d))+' '+esc(d.cliente)+(d.campanha?' '+esc(d.campanha):'')+' · '+esc(nomeDe(d.fornecedorId))+'</span>'}).concat(en2.slice(0,2).map(function(x){return '<span class="pchip ent">Entrega: '+esc(x.titulo)+'</span>'}));
-    var resto=dl.length+en2.length-chips.length;if(resto>0)chips.push('<span class="pchip">+'+resto+'</span>');
+    var chips=dl.slice(0,3).map(function(d){return '<span class="pchip">'+esc(hh(d))+' '+esc(d.cliente)+(d.campanha?' '+esc(d.campanha):'')+' · '+esc(nomeDe(d.fornecedorId))+'</span>'}).concat(en2.slice(0,2).map(function(x){return '<span class="pchip ent">Entrega: '+esc(x.titulo)+'</span>'})).concat(pv2.slice(0,3).map(function(e){return '<span class="pchip ent">'+esc(e.curto)+(e.f?' · '+esc(e.f):'')+'</span>'}));
+    var resto=dl.length+en2.length+pv2.length-chips.length;if(resto>0)chips.push('<span class="pchip">+'+resto+'</span>');
     h+='<button class="prow" data-act="painelDia" data-id="'+ds+'"><span class="pdate">'+esc(cap(fmt(ds,{weekday:'short'}).replace('.','')))+' '+parse(ds).getDate()+'</span><span class="pitems">'+chips.join('')+'</span></button>';
   }
   if(!algum)h+='<p class="muted" style="font-size:14px;margin:0">Nada marcado nos próximos 6 dias.</p>';
@@ -2967,10 +2970,14 @@ function painelDia(){
   var titulo=dia===today()?'Hoje, '+fmt(dia,{day:'numeric',month:'long'}):fmt(dia,{weekday:'long',day:'numeric',month:'long'});
   var h='<div id="agpanel" class="agpanel"><h2 style="margin-top:0;text-transform:capitalize">'+esc(titulo)+'</h2>';
   h+='<div class="bar" style="margin-top:6px"><button class="btn" data-act="novaDiaria" data-id="'+dia+'">Nova diária neste dia</button>'+(l.length?'<a class="btn sec" href="'+esc(rotaLink(l))+'" target="_blank" rel="noopener noreferrer">Ver rota do dia no mapa</a>':'')+'</div>';
-  if(!l.length)h+='<p class="empty">Nenhuma diária neste dia.</p>';
-  else h+='<div class="list">'+l.map(diariaItem).join('')+'</div>';
+  var exd=agExtras(dia);
+  if(!l.length&&!exd.length)h+='<p class="empty">Nada marcado neste dia.</p>';
+  if(l.length)h+='<div class="list">'+l.map(diariaItem).join('')+'</div>';
+  if(exd.length)h+='<h3 style="margin:16px 0 6px">Demandas e visibilidades do dia</h3><div class="list">'+exd.map(function(e){return '<div class="item"><div style="min-width:0;flex:1 1 260px"><div class="t">'+esc(e.t)+'</div>'+((e.h||e.f)?'<div class="who2">'+esc([e.h,e.f].filter(Boolean).join(' · '))+'</div>':'')+'</div><div class="bar" style="margin:0"><button class="btn sec sm" data-act="'+(e.puig?'abrirVisib':'tab')+'" data-tab="tarefas">Abrir</button></div></div>'}).join('')+'</div>';
   return h+'</div>';
 }
+function vsDoDia(ds){var o=[];(S.visib||[]).forEach(function(c){if(c.arq)return;c.linhas.forEach(function(l){if(l.data===ds&&(Number(l.dia)||0))o.push({t:'PUIG '+c.nome+' · '+(l.cidade||'')+' · '+l.shopping+((l.extra||[]).length?' +'+l.extra.length:''),curto:'PUIG '+(l.cidade||'')+' '+l.shopping,f:l.filmmaker?vsFmNome(l.filmmaker):'',h:l.hora||'',puig:true})})});return o}
+function agExtras(ds){var o=[];if(can('tarefas'))S.tarefas.forEach(function(x){if(dueOf(x)===ds&&aberta(x))o.push({t:'Entrega: '+x.titulo+(x.cliente?' ('+x.cliente+')':''),curto:'Entrega: '+x.titulo,f:'',h:''})});return o.concat(vsDoDia(ds))}
 function gradeMes(){
   var p=ui.agMes.split('-').map(Number), y=p[0], m=p[1]-1, t=today();
   var inicio=new Date(y,m,1-new Date(y,m,1).getDay());
@@ -2981,7 +2988,9 @@ function gradeMes(){
     var s=iso(dt), ds=diasDoDia(s);
     h+='<button class="cell'+(dt.getMonth()!==m?' out':'')+(s===t?' today':'')+(s===ui.agDia?' sel':'')+'" data-act="agDia" data-id="'+s+'" aria-label="'+esc(fmt(s,{weekday:'long',day:'numeric',month:'long'})+', '+ds.length+(ds.length===1?' diária':' diárias'))+'"><span class="dn">'+dt.getDate()+'</span>';
     ds.slice(0,3).forEach(function(d){h+='<span class="cchip"><i class="dot sm '+dotCls(d.status)+'"></i><span class="ct">'+esc(hh(d)+' '+d.cliente+(d.campanha?' '+d.campanha:''))+'</span></span>'});
-    if(ds.length>3)h+='<span class="cmore">+'+(ds.length-3)+' mais</span>';
+    var ex=agExtras(s);ex.slice(0,Math.max(0,3-ds.length)).forEach(function(e){h+='<span class="cchip"><i class="dot sm '+(e.puig?'wait':'')+'" style="'+(e.puig?'':'background:#7B5CF0')+'"></i><span class="ct">'+esc(e.curto)+'</span></span>'});
+    if(ds.length+ex.length>3)h+='<span class="cmore">+'+(ds.length+ex.length-3)+' mais</span>';else if(ds.length>3)h+='';
+    if(!ds.length&&ex.length)h+='<span class="cdots">'+ex.slice(0,4).map(function(){return '<i class="dot sm wait"></i>'}).join('')+'</span>';
     if(ds.length)h+='<span class="cdots">'+ds.slice(0,4).map(function(d){return '<i class="dot sm '+dotCls(d.status)+'"></i>'}).join('')+'</span>';
     h+='</button>';
   }
@@ -2992,7 +3001,9 @@ function gradeSemana(){
   for(var i=0;i<7;i++){
     var s=addDays(ini,i), ds=diasDoDia(s);
     h+='<div class="wcol'+(s===t?' today':'')+(s===ui.agDia?' sel':'')+'"><button class="whead" data-act="agDia" data-id="'+s+'">'+esc(fmt(s,{weekday:'short',day:'numeric'}))+'</button>';
-    if(!ds.length)h+='<div class="muted" style="font-size:14px;margin-top:8px">Sem diárias</div>';
+    var exs=agExtras(s);
+    if(!ds.length&&!exs.length)h+='<div class="muted" style="font-size:14px;margin-top:8px">Nada marcado</div>';
+    exs.forEach(function(e){h+='<div class="wcard"><b>'+esc(e.t)+'</b>'+(e.h?'<div class="muted">'+esc(e.h)+'</div>':'')+(e.f?'<div class="muted">'+esc(e.f)+'</div>':'')+'</div>'});
     ds.forEach(function(d){var si=statusInfo(d.status);h+='<div class="wcard"><i class="dot sm '+si.cls+'"></i> <span class="time">'+esc(hh(d))+'</span> <b>'+esc(d.cliente)+'</b>'+(d.campanha?' <span class="tag">'+esc(d.campanha)+'</span>':'')+'<div class="muted">'+esc(fnome(d.fornecedorId))+'</div><div class="muted">'+esc(primeiroLocalTxt(d))+(nLocais(d)>1?' +'+(nLocais(d)-1):'')+'</div></div>'});
     h+='</div>';
   }
@@ -3024,11 +3035,11 @@ function viewAgenda(){
 }
 function localGroup(x){
   var k=uid();
-  return '<div class="lgrp"><label for="sh-'+k+'">Shopping</label><input id="sh-'+k+'" name="shopping" value="'+esc(x.shopping||'')+'" placeholder="Ex.: Morumbi Shopping" autocomplete="off"><label for="lj-'+k+'">Lojas neste shopping</label><input id="lj-'+k+'" name="lojas" value="'+esc((x.lojas||[]).join(', '))+'" placeholder="Ex.: Sephora, Sephora Mall" autocomplete="off"><button type="button" class="link" data-act="delLocal" style="margin-top:8px">Remover este shopping</button></div>';
+  return '<div class="lgrp"><label for="sh-'+k+'">Local</label><input id="sh-'+k+'" name="shopping" value="'+esc(x.shopping||'')+'" placeholder="Shopping, endereço, estúdio..." autocomplete="off"><label for="lj-'+k+'">Lojas (se houver)</label><input id="lj-'+k+'" name="lojas" value="'+esc((x.lojas||[]).join(', '))+'" placeholder="Ex.: Sephora, Sephora Mall" autocomplete="off"><button type="button" class="link" data-act="delLocal" style="margin-top:8px">Remover este local</button></div>';
 }
 function locaisEditor(d){
   var l=locaisDe(d||{});if(!l.length)l=[{shopping:'',lojas:[]}];
-  return '<div id="lgrps">'+l.map(localGroup).join('')+'</div><button type="button" class="btn sec sm" data-act="addLocal">+ Adicionar shopping</button><p class="help">Separe as lojas por vírgula. Dá para registrar vários shoppings no mesmo dia.</p>';
+  return '<div id="lgrps">'+l.map(localGroup).join('')+'</div><button type="button" class="btn sec sm" data-act="addLocal">+ Adicionar local</button><p class="help">Pode deixar em branco se a gravação não for em loja nem shopping. Separe as lojas por vírgula.</p>';
 }
 function lerLocais(fd){
   var sh=fd.getAll('shopping'),lj=fd.getAll('lojas'),out=[];
@@ -3037,7 +3048,7 @@ function lerLocais(fd){
 }
 function modalDiariaEdit(id){
   var d=diaria(id);if(!d)return;
-  openModal('<h3>Editar diária</h3><form data-form="diariaEdit" data-id="'+d.id+'"><label for="e-data">Data</label><input id="e-data" name="data" type="date" required value="'+esc(d.data)+'">'+horarioCampo('e',d.horario)+'<label for="e-forn">Fornecedor</label><select id="e-forn" name="fornecedor" required>'+fornOptions(d.fornecedorId)+'</select><label for="e-cli">Cliente</label><input id="e-cli" name="cliente" required list="dl-cli" autocomplete="off" value="'+esc(d.cliente)+'">'+cliList()+'<label for="e-camp">Campanha (tag)</label><input id="e-camp" name="campanha" autocomplete="off" value="'+esc(d.campanha||'')+'" placeholder="Ex.: 1M"><label>Shoppings e lojas</label>'+locaisEditor(d)+'<div class="actions">'+cancelBtn()+'<button class="btn" type="submit">Salvar alterações</button></div></form>');
+  openModal('<h3>Editar diária</h3><form data-form="diariaEdit" data-id="'+d.id+'"><label for="e-data">Data</label><input id="e-data" name="data" type="date" required value="'+esc(d.data)+'">'+horarioCampo('e',d.horario)+'<label for="e-cid">Cidade do fornecedor</label><select id="e-cid" class="cid-filtro">'+cidOptsForn('')+'</select><label for="e-forn">Fornecedor</label><select id="e-forn" name="fornecedor" required>'+fornOptions(d.fornecedorId)+'</select><label for="e-cli">Cliente</label><input id="e-cli" name="cliente" required list="dl-cli" autocomplete="off" value="'+esc(d.cliente)+'">'+cliList()+'<label for="e-camp">Campanha (tag)</label><input id="e-camp" name="campanha" autocomplete="off" value="'+esc(d.campanha||'')+'" placeholder="Ex.: 1M"><label>Local (opcional)</label>'+locaisEditor(d)+'<div class="actions">'+cancelBtn()+'<button class="btn" type="submit">Salvar alterações</button></div></form>');
 }
 
 var FUNCOES=['Filmmaker','Fotógrafo','Dronista','Editor','Outro'];
@@ -3809,7 +3820,7 @@ function viewArq(){
   return h;
 }
 
-var COLS=[{k:'fazer',t:'A fazer',c:'#3B6EFF'},{k:'andamento',t:'Em andamento',c:'#F08A24'},{k:'finalizado',t:'Finalizado',c:'#8B5CF6'},{k:'entregue',t:'Entregue',c:'#16A06A'},{k:'revisao',t:'Revisão / Alteração',c:'#E8B13A'},{k:'encerrado',t:'Encerrado',c:'#64748B'}];
+var COLS=[{k:'fazer',t:'A fazer',c:'#3B6EFF'},{k:'andamento',t:'Em andamento',c:'#F08A24'},{k:'finalizado',t:'Finalizado',c:'#8B5CF6'},{k:'revisao',t:'Revisão / Alteração',c:'#E8B13A'},{k:'entregue',t:'Entregue',c:'#16A06A'},{k:'encerrado',t:'Encerrado',c:'#64748B'}];
 var ETAPAS_PAD=['Captação','Decupagem','Edição','Tratamento'];
 function etapasDe(){return (S.settings.etapas&&S.settings.etapas.length)?S.settings.etapas:ETAPAS_PAD}
 function aberta(x){return x.col!=='entregue'&&x.col!=='encerrado'}
@@ -4048,6 +4059,7 @@ function vsPinta(tr,l){if(!tr)return;tr.classList.toggle('prob',vsTodos(l,'prob'
   (l.extra||[]).forEach(function(x,i){p(tr.querySelector('[data-vs=xs][data-i="'+i+'"]'),x);p(tr.querySelector('[data-vs=xl][data-i="'+i+'"]'),x)})}
 function vsXMarca(id,el,k){var c=vsAtual();if(!c)return;var l=c.linhas.filter(function(x){return x.id===id})[0],x=l&&l.extra&&l.extra[Number(el.dataset.i)];if(!x)return;vsSnap();x[k]=!x[k];save();el.classList.toggle('on',!!x[k]);el.setAttribute('aria-pressed',String(!!x[k]));vsPinta(el.closest('tr'),l);var kp=$('#vs-kpis');if(kp)kp.innerHTML=vsKpis(c)}
 var VS_SEL=[];
+document.addEventListener('change',function(e){var t=e.target;if(!t.classList||!t.classList.contains('cid-filtro'))return;var fm=t.closest('form'),sel=fm&&fm.querySelector('select[name=fornecedor]');if(!sel)return;var at=sel.value;sel.innerHTML='<option value="">Escolha o fornecedor</option>'+fornOptions(at,t.value);sel.value=at});
 (function(){var anc=null,sel=false;
 function ids(){return [].map.call(document.querySelectorAll('#vs-body tr'),function(x){return x.dataset.id})}
 function faixa(a,b){var l=ids(),i=l.indexOf(a),j=l.indexOf(b);if(i<0||j<0)return b?[b]:[];if(i>j){var t=i;i=j;j=t}return l.slice(i,j+1)}
@@ -4596,8 +4608,9 @@ function closeModal(skip){
   $('#modal').classList.remove('reuse');ORC_CTX=null;var m=$('#modal');m.hidden=true;m.innerHTML='';if(!skip&&ui.rascunho)reabrirRascunho()}
 function lerForm(form){var fd=new FormData(form),o={};fd.forEach(function(v,k){if(o[k]===undefined)o[k]=v;else if(Array.isArray(o[k]))o[k].push(v);else o[k]=[o[k],v]});return o}
 function reabrirRascunho(){var r=ui.rascunho;ui.rascunho=null;if(!r)return;ui.tab=r.tab||'tarefas';render();modalDemanda(r.cat,r.id,r.valores,r.orc)}
-function fornOptions(sel){
-  return S.fornecedores.map(function(f){return '<option value="'+f.id+'"'+(f.id===sel?' selected':'')+'>'+esc(f.nome)+' ('+esc(fTxt(f).toLowerCase())+')</option>'}).join('');
+function cidOptsForn(sel){var cs=[];S.fornecedores.forEach(function(f){var c=String(f.cidade||'').trim();if(c&&cs.indexOf(c)<0)cs.push(c)});cs.sort(function(a,b){return a.localeCompare(b,'pt-BR')});return '<option value="">Todas as cidades</option>'+cs.map(function(c){return '<option'+(c===sel?' selected':'')+'>'+esc(c)+'</option>'}).join('')}
+function fornOptions(sel,cid){
+  return S.fornecedores.filter(function(f){return !cid||f.id===sel||String(f.cidade||'').trim()===cid}).map(function(f){return '<option value="'+f.id+'"'+(f.id===sel?' selected':'')+'>'+esc(f.nome)+' ('+esc(fTxt(f).toLowerCase())+')</option>'}).join('');
 }
 function cliList(){return '<datalist id="dl-cli">'+S.clientes.map(function(c){return '<option value="'+esc(c.nome)+'">'}).join('')+'</datalist>'}
 function cancelBtn(){return '<button type="button" class="btn sec" data-act="fechar">Cancelar</button>'}
@@ -4607,7 +4620,7 @@ function modalDiaria(dt){
     openModal('<h3>Nova diária</h3><p>Cadastre um fornecedor antes de agendar uma diária.</p><div class="actions">'+cancelBtn()+'<button type="button" class="btn" data-act="novoFornecedor">Cadastrar fornecedor</button></div>');
     return;
   }
-  openModal('<h3>Nova diária</h3><form data-form="diaria"><label for="d-data">Data</label><input id="d-data" name="data" type="date" required value="'+(dt||today())+'">'+horarioCampo('d','09:00')+'<label for="d-forn">Fornecedor</label><select id="d-forn" name="fornecedor" required>'+fornOptions()+'</select><label for="d-cli">Cliente</label><input id="d-cli" name="cliente" required list="dl-cli" autocomplete="off">'+cliList()+'<label for="d-camp">Campanha (tag)</label><input id="d-camp" name="campanha" autocomplete="off" placeholder="Ex.: 1M"><label>Shoppings e lojas</label>'+locaisEditor()+'<div class="actions">'+cancelBtn()+'<button class="btn" type="submit">Salvar diária</button></div></form>');
+  openModal('<h3>Nova diária</h3><form data-form="diaria"><label for="d-data">Data</label><input id="d-data" name="data" type="date" required value="'+(dt||today())+'">'+horarioCampo('d','09:00')+'<label for="d-cid">Cidade do fornecedor</label><select id="d-cid" class="cid-filtro">'+cidOptsForn('')+'</select><label for="d-forn">Fornecedor</label><select id="d-forn" name="fornecedor" required><option value="">Escolha o fornecedor</option>'+fornOptions()+'</select><label for="d-cli">Cliente</label><input id="d-cli" name="cliente" required list="dl-cli" autocomplete="off">'+cliList()+'<label for="d-camp">Campanha (tag)</label><input id="d-camp" name="campanha" autocomplete="off" placeholder="Ex.: 1M"><label>Local (opcional)</label>'+locaisEditor()+'<div class="actions">'+cancelBtn()+'<button class="btn" type="submit">Salvar diária</button></div></form>');
 }
 function modalFornecedor(id){
   var f=id?forn(id):{nome:'',tipo:'Fotógrafo',whats:'',cidade:'',email:'',pix:'',doc:'',valorDiaria:''};
@@ -5047,6 +5060,7 @@ var actions={
     else gcConectar();
   },
   gcRenovar:function(){gcEntrar(function(){render();gcCarregar();gcAgendar(1500)})},
+  abrirVisib:function(){ui.tab='tarefas';ui.demVista='visib';render()},
   vsMesclar:function(){var c=vsAtual();if(!c)return;var ix=[];c.linhas.forEach(function(l,k){if(VS_SEL.indexOf(l.id)>=0)ix.push(k)});
     if(ix.length<2){toast('Selecione duas ou mais linhas na coluna Diária para mesclar.');return}
     for(var q=1;q<ix.length;q++)if(ix[q]!==ix[q-1]+1){toast('Só dá para mesclar linhas vizinhas. Mova as linhas para ficarem juntas.');return}
@@ -5463,17 +5477,17 @@ var forms={
   },
   diariaEdit:function(fd,id){
     var d=diaria(id);if(!d)return;
-    var lc=lerLocais(fd);if(!lc.length){toast('Informe pelo menos um shopping.');return}
+    var lc=lerLocais(fd);
     var nova=fd.get('data'),hr=lerHorario(fd),fo=fd.get('fornecedor');
     if(nova!==d.data||hr!==d.horario||fo!==d.fornecedorId)d.status='pendente';
-    d.data=nova;d.horario=hr;d.fornecedorId=fo;d.locais=lc;d.local=lc[0].shopping;d.campanha=String(fd.get('campanha')||'').trim();d.cliente=String(fd.get('cliente')).trim();ensureCli(S,d.cliente);logAtv('Diária editada: '+fnome(fo)+', '+d.local);
+    d.data=nova;d.horario=hr;d.fornecedorId=fo;d.locais=lc;d.local=lc[0]?lc[0].shopping:'';d.campanha=String(fd.get('campanha')||'').trim();d.cliente=String(fd.get('cliente')).trim();ensureCli(S,d.cliente);logAtv('Diária editada: '+fnome(fo)+(d.local?', '+d.local:''));
     ui.agDia=d.data;ui.agMes=d.data.slice(0,7);
     closeModal();commit();toast('Diária atualizada.');
   },
   diaria:function(fd){
-    var lc=lerLocais(fd);if(!lc.length){toast('Informe pelo menos um shopping.');return}
-    S.diarias.push({id:uid(),data:fd.get('data'),horario:lerHorario(fd),fornecedorId:fd.get('fornecedor'),local:lc[0].shopping,locais:lc,campanha:String(fd.get('campanha')||'').trim(),cliente:String(fd.get('cliente')).trim(),status:'pendente'});
-    var nd=S.diarias[S.diarias.length-1];ensureCli(S,nd.cliente);logAtv('Diária cadastrada: '+fnome(nd.fornecedorId)+', '+nd.local);
+    var lc=lerLocais(fd);
+    S.diarias.push({id:uid(),data:fd.get('data'),horario:lerHorario(fd),fornecedorId:fd.get('fornecedor'),local:lc[0]?lc[0].shopping:'',locais:lc,campanha:String(fd.get('campanha')||'').trim(),cliente:String(fd.get('cliente')).trim(),status:'pendente'});
+    var nd=S.diarias[S.diarias.length-1];ensureCli(S,nd.cliente);logAtv('Diária cadastrada: '+fnome(nd.fornecedorId)+(nd.local?', '+nd.local:''));
     ui.agDia=nd.data;ui.agMes=ui.agDia.slice(0,7);closeModal();commit();toast('Diária cadastrada.');
   },
   fornecedor:function(fd,id){
@@ -6052,11 +6066,11 @@ render();
 <script type="module" src="cloud.js"></script>
 <script>
 (function(){var w=null,x0=0,y0=0,s0=0,arr=false;
-document.addEventListener('mousedown',function(e){if(e.button!==0)return;var t=e.target;if(!t.closest||t.closest('select')||t.closest('.vs-grip'))return;var td0=t.closest('#vs-body td');if(td0&&td0.cellIndex===0)return;w=t.closest('.vs-wrap');if(!w)return;x0=e.clientX;y0=e.clientY;s0=w.scrollLeft;arr=false},true);
+document.addEventListener('mousedown',function(e){if(e.button!==0)return;var t=e.target;if(!t.closest||t.closest('select')||t.closest('.vs-grip'))return;var td0=t.closest('#vs-body td');if(td0&&td0.cellIndex===0)return;w=t.closest('.vs-wrap')||(t.closest('[draggable="true"],button,a,input,select,textarea')?null:t.closest('.board'));if(!w)return;x0=e.clientX;y0=e.clientY;s0=w.scrollLeft;arr=false},true);
 document.addEventListener('mousemove',function(e){if(!w)return;var dx=e.clientX-x0;if(!arr){if(Math.abs(dx)<8||Math.abs(dx)<Math.abs(e.clientY-y0))return;arr=true;w.classList.add('vs-pan');if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();var sl=window.getSelection&&window.getSelection();if(sl)sl.removeAllRanges()}e.preventDefault();w.scrollLeft=s0-dx},true);
 document.addEventListener('mouseup',function(){if(!w)return;var foi=arr,el=w;w=null;arr=false;if(foi){el.classList.remove('vs-pan');var f=function(ev){ev.stopPropagation();ev.preventDefault();document.removeEventListener('click',f,true)};document.addEventListener('click',f,true);setTimeout(function(){document.removeEventListener('click',f,true)},50)}},true);
 })();
 </script>
-<style>.vs-wrap{cursor:grab}.vs-wrap.vs-pan,.vs-wrap.vs-pan *{cursor:grabbing!important;user-select:none!important}</style>
+<style>.vs-wrap,.board{cursor:grab}.board [draggable="true"]{cursor:grab}.vs-pan,.vs-pan *{cursor:grabbing!important;user-select:none!important}</style>
 </body>
 </html>
