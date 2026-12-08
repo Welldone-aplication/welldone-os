@@ -4059,6 +4059,9 @@ function vsPinta(tr,l){if(!tr)return;tr.classList.toggle('prob',vsTodos(l,'prob'
   (l.extra||[]).forEach(function(x,i){p(tr.querySelector('[data-vs=xs][data-i="'+i+'"]'),x);p(tr.querySelector('[data-vs=xl][data-i="'+i+'"]'),x)})}
 function vsXMarca(id,el,k){var c=vsAtual();if(!c)return;var l=c.linhas.filter(function(x){return x.id===id})[0],x=l&&l.extra&&l.extra[Number(el.dataset.i)];if(!x)return;vsSnap();x[k]=!x[k];save();el.classList.toggle('on',!!x[k]);el.setAttribute('aria-pressed',String(!!x[k]));vsPinta(el.closest('tr'),l);var kp=$('#vs-kpis');if(kp)kp.innerHTML=vsKpis(c)}
 var VS_SEL=[];
+var WD_VER='20261208-0045';
+function wdChecaVersao(){try{fetch('index.html?nv='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(h){var m=h.match(/var WD_VER='([^']+)'/);if(!m||m[1]===WD_VER||document.getElementById('wd-nova'))return;var b=document.createElement('div');b.id='wd-nova';b.setAttribute('role','status');b.style.cssText='position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:9999;background:#111;color:#fff;padding:10px 14px;border-radius:12px;font:600 14px/1.3 inherit;display:flex;gap:12px;align-items:center;box-shadow:0 8px 30px rgba(0,0,0,.3)';b.innerHTML='<span>Tem uma versão nova do Welldone OS.</span><button type="button" style="background:#fff;color:#111;border:0;border-radius:8px;padding:7px 12px;font:inherit;cursor:pointer">Atualizar agora</button>';b.querySelector('button').onclick=function(){location.replace(location.pathname+'?v='+m[1])};document.body.appendChild(b)}).catch(function(){})}catch(e){}}
+setTimeout(wdChecaVersao,4000);setInterval(wdChecaVersao,120000);
 document.addEventListener('change',function(e){var t=e.target;if(!t.classList||!t.classList.contains('cid-filtro'))return;var fm=t.closest('form'),sel=fm&&fm.querySelector('select[name=fornecedor]');if(!sel)return;var at=sel.value;sel.innerHTML='<option value="">Escolha o fornecedor</option>'+fornOptions(at,t.value);sel.value=at});
 (function(){var anc=null,sel=false;
 function ids(){return [].map.call(document.querySelectorAll('#vs-body tr'),function(x){return x.dataset.id})}
@@ -4924,7 +4927,7 @@ function gcalLink(d){
 function gcalAbrir(ds,modo){var p=ds.split('-').map(Number);return 'https://calendar.google.com/calendar/u/0/r/'+modo+'/'+p[0]+'/'+p[1]+'/'+p[2]}
 var GC_ID='854543365622-g08i7jufklcor54lfdrj18amvaao2330.apps.googleusercontent.com',GC_SCOPE='https://www.googleapis.com/auth/calendar.events';
 var GC={on:false,conta:''};try{GC=JSON.parse(localStorage.getItem('wd.gcal')||'null')||GC}catch(e){}
-var GC_TK=null,GC_EXP=0,GC_EV=null,GC_EVT=0,GC_SYNC=null,GC_RODA=false,GC_T0=Date.now();
+var GC_ST='',GC_TK=null,GC_EXP=0,GC_EV=null,GC_EVT=0,GC_SYNC=null,GC_RODA=false,GC_T0=Date.now();
 function gcSalva(){try{localStorage.setItem('wd.gcal',JSON.stringify(GC))}catch(e){}}
 function googleOn(){return !!GC.on}
 function gcTemToken(){if(GC_TK&&Date.now()<GC_EXP-60000)return true;try{var c=JSON.parse(sessionStorage.getItem('wd.gctk')||'null');if(c&&Date.now()<c.e-60000){GC_TK=c.t;GC_EXP=c.e;return true}}catch(e){}GC_TK=null;return false}
@@ -4976,9 +4979,9 @@ function gcSincronizar(){
     Object.keys(des).forEach(function(k){var d=des[k],h=d.data+'|'+d.titulo+'|'+d.desc,corpo={summary:d.titulo,description:d.desc,start:{date:d.data},end:{date:addDays(d.data,1)},extendedProperties:{private:{wdApp:'1',wdId:k,wdH:h.slice(0,900)}}};
       if(!tem[k])ops.push(['POST','calendars/primary/events',corpo]);else if(tem[k].h!==h.slice(0,900))ops.push(['PATCH','calendars/primary/events/'+tem[k].id,corpo])});
     if(!(nDes===0&&nTem>3))Object.keys(tem).forEach(function(k){if(!des[k])ops.push(['DELETE','calendars/primary/events/'+tem[k].id])});
-    ops=ops.slice(0,60);var feitos=ops.length;
-    return ops.reduce(function(p,o){return p.then(function(){return gcApi(o[0],o[1],o[2]).catch(function(e){if(String(e.message)==='401')throw e})})},Promise.resolve()).then(function(){GC_RODA=false;if(feitos){gcCarregar();if(feitos===60)gcAgendar(2000)}});
-  }).catch(function(){GC_RODA=false});
+    ops=ops.slice(0,60);var feitos=ops.length,falhas=0,erro='';
+    return ops.reduce(function(p,o){return p.then(function(){return gcApi(o[0],o[1],o[2]).catch(function(e){if(String(e.message)==='401')throw e;falhas++;erro=erro||e.message})})},Promise.resolve()).then(function(){GC_RODA=false;var hm=new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});GC_ST=falhas?('Envio ao Google com erro ('+falhas+' de '+feitos+'): '+erro):(nDes+' compromisso'+(nDes===1?'':'s')+' do app no Google. Conferido às '+hm+(feitos?' ('+feitos+' atualizado'+(feitos===1?'':'s')+')':'')+'.');if(feitos){gcCarregar();if(feitos===60)gcAgendar(2000)}else if(ui.tab==='painel'){var ae=document.activeElement,tg=ae&&ae.tagName;if(tg!=='INPUT'&&tg!=='TEXTAREA'&&tg!=='SELECT')render()}});
+  }).catch(function(e){GC_RODA=false;GC_ST=String(e&&e.message)==='401'?'':'Não consegui enviar ao Google: '+(e&&e.message||'erro')});
 }
 function gcHojeHtml(t){
   if(!googleOn())return '';
@@ -4987,7 +4990,7 @@ function gcHojeHtml(t){
   if(Date.now()-GC_EVT>300000){GC_EVT=Date.now();setTimeout(gcCarregar,50)}
   var lin=function(e,comData){return '<a class="gc-ev" href="'+esc(e.link||'#')+'" target="_blank" rel="noopener noreferrer"><span class="gc-h">'+(comData?esc(dmPonto(e.data).replace('.','/'))+' ':'')+esc(e.hora||(comData?'':'Dia todo'))+'</span><span class="gc-t">'+esc(e.titulo)+'</span></a>'};
   var hj=GC_EV.filter(function(e){return e.data===t&&!e.wd}),px=GC_EV.filter(function(e){return e.data>t&&e.data<=addDays(t,7)&&!e.wd}).slice(0,8);
-  return '<div class="gc-box"><div class="gc-tt">Google Agenda'+(GC.conta?' <small>'+esc(GC.conta)+'</small>':'')+'</div>'+(hj.length?hj.map(function(e){return lin(e,false)}).join(''):'<p class="muted" style="margin:2px 0">Nada marcado no Google para hoje.</p>')+(px.length?'<div class="gc-tt" style="margin-top:10px">Próximos 7 dias</div>'+px.map(function(e){return lin(e,true)}).join(''):'')+'</div>';
+  return '<div class="gc-box"><div class="gc-tt">Google Agenda'+(GC.conta?' <small>'+esc(GC.conta)+'</small>':'')+'</div>'+(hj.length?hj.map(function(e){return lin(e,false)}).join(''):'<p class="muted" style="margin:2px 0">Nada marcado no Google para hoje.</p>')+(px.length?'<div class="gc-tt" style="margin-top:10px">Próximos 7 dias</div>'+px.map(function(e){return lin(e,true)}).join(''):'')+'<p class="muted" style="font-size:12.5px;margin:8px 0 0">'+esc(GC_ST||'Enviando os compromissos do app para o Google…')+' <button class="link" data-act="gcAgora">Enviar agora</button></p></div>';
 }
 function modalGoogle(){
   openModal('<h3>Conectar Google Agenda</h3><p class="muted" style="margin-top:0">Informe o e-mail da conta Google e a agenda aparece na aba Agenda, em Google Agenda. Na versão final, a conexão é feita com login Google: as diárias vão para lá e o que for marcado lá aparece aqui.</p><form data-form="google"><label for="g-conta">E-mail da conta Google (ou ID da agenda)</label><input id="g-conta" name="conta" type="email" value="'+esc(S.settings.google&&S.settings.google.conta||'')+'" placeholder="Ex.: contato@welldone.com"><div class="actions">'+cancelBtn()+'<button class="btn" type="submit">Conectar</button></div></form>');
@@ -5059,6 +5062,7 @@ var actions={
     if(googleOn()){gcDesligar();logAtv('Google Agenda desconectado');commit();toast('Google Agenda desconectado. Os eventos já criados continuam lá.')}
     else gcConectar();
   },
+  gcAgora:function(){GC_T0=0;GC_ST='';gcSincronizar();toast('Conferindo o Google Agenda...')},
   gcRenovar:function(){gcEntrar(function(){render();gcCarregar();gcAgendar(1500)})},
   abrirVisib:function(){ui.tab='tarefas';ui.demVista='visib';render()},
   vsMesclar:function(){var c=vsAtual();if(!c)return;var ix=[];c.linhas.forEach(function(l,k){if(VS_SEL.indexOf(l.id)>=0)ix.push(k)});
