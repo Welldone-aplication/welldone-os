@@ -1086,6 +1086,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--ink);box-shadow:0 0 0
    ===================================================================== */
 @property --ang{syntax:'<angle>';inherits:false;initial-value:0deg}
 @keyframes ang{to{--ang:360deg}}
+body.nuvem .lg-demo,body.nuvem label[for=u-senha],body.nuvem label[for=u-senha]+.lg-pw{display:none}
 body.arrastando .tcard,body.arrastando .col,body.arrastando .tile{transition:none!important;animation:none!important}
 body.arrastando .tcard::before,body.arrastando .tcard::after,body.arrastando .col .tcard:hover::before,body.arrastando .col .tcard:hover::after{display:none!important}
 body.arrastando .tcard:hover{transform:none!important;box-shadow:var(--sh1)}
@@ -2295,7 +2296,7 @@ function montarCubo(){
 function mostrarLogin(){
   montarCubo();
   var l=$('#login');l.hidden=false;l.classList.remove('saindo');document.body.classList.add('locked');
-  var pb=$('.lgp'),pi=$('#lg-pass');if(pb&&pi){pi.value='';pi.dataset.mostrar='';pb.dataset.estado='ocioso';pb.dataset.len='0';ui.lgBusy=false;lgpAtualiza()}
+  var pb=$('.lgp'),pi=$('#lg-pass');if(pb&&pi&&!ui.lgBusy){pi.value='';pi.dataset.mostrar='';pb.dataset.estado='ocioso';pb.dataset.len='0';ui.lgBusy=false;lgpAtualiza()}
   ['.top','.side','.shell'].forEach(function(q){var e=$(q);if(e)e.inert=true});
   closeMenus();var m=$('#modal');if(!m.hidden){m.hidden=true;m.innerHTML=''}
   setTimeout(function(){var i=$('#lg-user');if(i&&!i.value)i.focus()},60);
@@ -4626,6 +4627,10 @@ function modalSenhaObrig(){
   var u=usuarioLogado();if(!u)return;
   openModal('<h3>Defina a sua senha</h3><p class="muted" style="margin-top:0">Olá, '+esc(u.nome)+'! A senha temporária vale só para o primeiro acesso. Escolha uma senha sua.</p><form data-form="senhaNova"><label for="n-nova">Nova senha (mínimo 6 caracteres)</label><input id="n-nova" name="nova" type="password" autocomplete="new-password" required><label for="n-conf">Repita a nova senha</label><input id="n-conf" name="conf" type="password" autocomplete="new-password" required><div class="actions"><button type="button" class="btn sec" data-act="sair">Sair</button><button class="btn" type="submit">Salvar senha</button></div></form>');
 }
+function modalAcessoNuvem(u,titulo,texto){
+  var em=window.WDcloud.emailDe(u.login);
+  openModal('<h3>'+esc(titulo)+'</h3><p class="muted" style="margin-top:0">'+esc(texto)+'</p><div class="pixbox"><small>Usuário (para entrar no app)</small><b>'+esc(u.login)+'</b></div><div class="pixbox"><small>Conta no Firebase</small><b style="word-break:break-all">'+esc(em)+'</b><button type="button" class="btn sm" data-act="copiarTxt" data-txt="'+esc(em)+'" data-msg="Conta copiada.">Copiar</button></div><div class="actions"><button type="button" class="btn" data-act="fechar">Pronto</button></div>');
+}
 function modalCred(u,senha,titulo){
   openModal('<h3>'+esc(titulo)+'</h3><p class="muted" style="margin-top:0">Passe estes dados para '+esc(u.nome)+' por um canal seguro. A senha aparece só agora.'+(u.trocarSenha?' Ela vai precisar trocar no primeiro acesso.':'')+'</p><div class="pixbox"><small>Usuário</small><b>'+esc(u.login)+'</b><button type="button" class="btn sm" data-act="copiarTxt" data-txt="'+esc(u.login)+'" data-msg="Usuário copiado.">Copiar</button></div><div class="pixbox"><small>Senha temporária</small><b>'+esc(senha)+'</b><button type="button" class="btn sm" data-act="copiarTxt" data-txt="'+esc(senha)+'" data-msg="Senha copiada.">Copiar</button></div><div class="actions"><button type="button" class="btn" data-act="fechar">Pronto</button></div>');
 }
@@ -5027,6 +5032,7 @@ var actions={
     var u=usuarioLogado();if(u)logAtv('Saiu do sistema',u.nome);
     ui.sessaoId='';try{sessionStorage.removeItem('wd-sess')}catch(e){}
     closeModal();save();render();
+    if(window.WDcloud&&window.WDcloud.sair)window.WDcloud.sair();
   },
   demVista:function(id){ui.demVista=id==='visib'?'visib':'quadro';render()},
   vsSel:function(id){ui.vsSel=id;render()},
@@ -5061,6 +5067,7 @@ var actions={
   gerarSenhaForm:function(){var i=$('#u-senha');if(i)i.value=gerarSenha()},
   redefSenha:function(id){
     var u=S.usuarios.find(function(x){return x.id===id});if(!u)return;
+    if(window.WDcloud&&window.WDcloud.nuvem){modalAcessoNuvem(u,'Senha de '+u.nome,'Cada pessoa troca a própria senha em Minha conta. Se '+u.nome+' esqueceu a senha, o administrador recria o acesso no console do Firebase (Authentication > Usuários): exclui a conta abaixo e adiciona de novo com uma senha nova.');return}
     var tmp=gerarSenha();defineSenha(u,tmp);u.trocarSenha=true;
     logAtv('Senha redefinida: '+u.nome);commit();modalCred(u,tmp,'Senha redefinida');
   },
@@ -5365,7 +5372,9 @@ var forms={
       if(tmp.length<6){toast('A senha temporária precisa ter pelo menos 6 caracteres.');return}
       o.id=uid();o.simulado=true;o.trocarSenha=fd.get('trocar')==='1';defineSenha(o,tmp);
       S.usuarios.push(o);logAtv('Usuário simulado criado: '+o.nome);
-      closeModal();commit();modalCred(o,tmp,'Usuário criado');
+      closeModal();commit();
+      if(window.WDcloud&&window.WDcloud.nuvem)modalAcessoNuvem(o,'Usuário criado no app','Falta criar o acesso de '+o.nome+' na nuvem. No console do Firebase (Authentication > Usuários > Adicionar usuário), o administrador cadastra a conta abaixo com uma senha inicial e passa para '+o.nome+'.');
+      else modalCred(o,tmp,'Usuário criado');
     }
   },
   login:function(fd){
@@ -5377,6 +5386,26 @@ var forms={
       S.usuarioId=u.id;ui.tab='painel';$('#lg-pass').value='';err.hidden=true;
       document.body.classList.add('entrando');setTimeout(function(){document.body.classList.remove('entrando')},2400);
       logAtv('Entrou no sistema',u.nome);commit();toast('Olá, '+u.nome+'!');
+    }
+    if(window.WDcloud&&window.WDcloud.nuvem){
+      var boxN=$('.lgp'),inpN=$('#lg-pass'),animN=!(window.__testeLogin||reduzMov()||!boxN);
+      var unN=String(fd.get('usuario')||''),snN=String(fd.get('senha')||'');
+      if(!unN.trim()||!snN){falha('Digite o usuário e a senha.');return}
+      ui.lgBusy=true;err.hidden=true;if(animN)boxN.dataset.estado='verificando';
+      window.WDcloud.login(unN,snN).then(function(rn){
+        var u2=rn&&rn.ok?S.usuarios.filter(function(x){return x.id===rn.id})[0]:null;
+        if(u2){
+          if(!animN){ui.lgBusy=false;comeca(u2);return}
+          boxN.dataset.estado='ok';
+          setTimeout(function(){var l=$('#login');l.classList.add('saindo');setTimeout(function(){ui.lgBusy=false;l.classList.remove('saindo');comeca(u2)},380)},700);
+        }else{
+          var mN=(rn&&rn.msg)||'Usuário ou senha incorretos.';
+          if(!animN){ui.lgBusy=false;falha(mN);return}
+          boxN.dataset.estado='erro';falha(mN);lgpAtualiza();
+          setTimeout(function(){inpN.value='';boxN.dataset.len='0';boxN.dataset.estado='digitando';ui.lgBusy=false;lgpAtualiza();inpN.focus()},1150);
+        }
+      });
+      return;
     }
     var r;
     if(ui.bloqAte>agora)r={ok:false,msg:'Muitas tentativas. Tente de novo em '+Math.ceil((ui.bloqAte-agora)/1000)+' segundos.'};
@@ -5403,6 +5432,16 @@ var forms={
   senha:function(fd){
     var u=usuarioLogado();if(!u)return;
     var at=String(fd.get('atual')||''),nv=String(fd.get('nova')||''),cf=String(fd.get('conf')||'');
+    if(window.WDcloud&&window.WDcloud.nuvem){
+      if(nv.length<6){toast('A nova senha precisa ter pelo menos 6 caracteres.');return}
+      if(nv!==cf){toast('A confirmação não bate com a nova senha.');return}
+      if(nv===at){toast('Escolha uma senha diferente da atual.');return}
+      window.WDcloud.trocarSenha(at,nv).then(function(rs){
+        if(!rs||!rs.ok){toast((rs&&rs.msg)||'Não consegui trocar a senha.');return}
+        u.trocarSenha=false;logAtv('Trocou a senha',u.nome);closeModal();commit();toast('Senha alterada.');
+      });
+      return;
+    }
     if(!senhaOk(u,at)){toast('A senha atual está incorreta.');return}
     if(nv.length<6){toast('A nova senha precisa ter pelo menos 6 caracteres.');return}
     if(nv!==cf){toast('A confirmação não bate com a nova senha.');return}
@@ -5414,6 +5453,13 @@ var forms={
     var nv=String(fd.get('nova')||''),cf=String(fd.get('conf')||'');
     if(nv.length<6){toast('A senha precisa ter pelo menos 6 caracteres.');return}
     if(nv!==cf){toast('A confirmação não bate com a nova senha.');return}
+    if(window.WDcloud&&window.WDcloud.nuvem){
+      window.WDcloud.definirSenha(nv).then(function(rs){
+        if(!rs||!rs.ok){toast((rs&&rs.msg)||'Não consegui salvar a senha.');return}
+        u.trocarSenha=false;logAtv('Definiu a própria senha',u.nome);closeModal();commit();toast('Senha definida. Bem-vindo(a)!');
+      });
+      return;
+    }
     if(senhaOk(u,nv)){toast('Escolha uma senha diferente da temporária.');return}
     defineSenha(u,nv);u.trocarSenha=false;logAtv('Definiu a própria senha',u.nome);closeModal();commit();toast('Senha definida. Bem-vindo(a)!');
   },
@@ -5603,7 +5649,11 @@ document.addEventListener('keydown',function(e){
 window.WDapp={
   estado:function(){var c=JSON.parse(JSON.stringify(S));delete c.usuarioId;return c},
   aplicar:function(o){var uid0=S.usuarioId;o=migrate(o);if(o.usuarios.some(function(u){return u.id===uid0}))o.usuarioId=uid0;S=o;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}render()},
-  ocupado:function(){var m=$('#modal');return !!(m&&!m.hidden)}
+  ocupado:function(){var m=$('#modal');return !!(m&&!m.hidden)},
+  achar:function(t){t=norm(t);var u=S.usuarios.filter(function(x){return t&&(norm(x.login)===t||norm(x.nome)===t)})[0];return u?u.id:''},
+  logado:function(){return logado()},
+  entrar:function(id){var u=S.usuarios.filter(function(x){return x.id===id})[0];if(!u)return false;ui.sessaoId=u.id;try{sessionStorage.setItem('wd-sess',u.id)}catch(e){}S.usuarioId=u.id;ui.tab='painel';render();return true},
+  sairLocal:function(){if(!ui.sessaoId)return;ui.sessaoId='';try{sessionStorage.removeItem('wd-sess')}catch(e){}closeModal();render()}
 };
 render();
 })();
