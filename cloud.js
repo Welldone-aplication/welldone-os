@@ -65,7 +65,7 @@ async function iniciar() {
   }
   async function puxar(forcar) {
     const snap = await F.getDoc(ref);
-    if (!snap.exists()) { await enviar(); return; }
+    if (!snap.exists()) { ativo = true; await enviar(); return; } // primeira vez: sobe o estado deste aparelho
     const d = snap.data();
     if (!forcar && (d.rev <= ultimaRev || pendente || window.WDapp.ocupado())) return;
     window.WDapp.aplicar(JSON.parse(d.json));
