@@ -5267,7 +5267,8 @@ var actions={
   mesPrev:function(){var p=ui.mes.split('-').map(Number);ui.mes=iso(new Date(p[0],p[1]-2,1)).slice(0,7);render()},
   mesNext:function(){var p=ui.mes.split('-').map(Number);ui.mes=iso(new Date(p[0],p[1],1)).slice(0,7);render()},
   restaurar:function(){var tm=S.settings.tema,idn=S.identidade;S=seed();if(tm)S.settings.tema=tm;if(idn)S.identidade=idn;ui.filtro='todas';closeModal();commit();toast('Dados de exemplo restaurados.')},
-  zerar:function(){var cfg=S.settings,idn=S.identidade;S=emptyState();S.settings=cfg;if(idn)S.identidade=idn;closeModal();commit();toast('Tudo apagado. Comece cadastrando a equipe.')}
+  /* apaga os dados e mantém quem tem login, os cargos, os ajustes e a identidade */
+  zerar:function(){var cfg=S.settings,idn=S.identidade,us=S.usuarios,cg=S.cargos,u0=S.usuarioId;S=emptyState();S.settings=cfg;if(idn)S.identidade=idn;if(us&&us.length){S.usuarios=us;S.usuarioId=u0}if(cg&&cg.length)S.cargos=cg;closeModal();commit();toast('Tudo apagado. Comece cadastrando a equipe.')}
 };
 
 var forms={
