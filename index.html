@@ -1780,7 +1780,7 @@ html[data-dens=compacto] .tcard .bar .btn+.btn{margin-left:0}
 .vs-fm{min-width:128px;font-weight:600}
 .vs-cu{min-width:92px;text-align:right}
 .fm0{background:#E3D5F5;color:#2a1650}.fm1{background:#D3EBD6;color:#123d1b}.fm2{background:#FBE0B8;color:#4a2c00}.fm3{background:#CFE6F7;color:#0e3550}.fm4{background:#F8D3E2;color:#541030}.fm5{background:#E4E4E0;color:#222}
-.vs-ac{white-space:nowrap}.vs-in.vs-lok{background:color-mix(in srgb,#16A06A 22%,var(--surface))}.vs-in.vs-lprob{background:color-mix(in srgb,var(--tally) 26%,var(--surface))}.vs-grip{cursor:grab;color:var(--muted);font-size:15px;line-height:1;padding:4px 2px;user-select:none;flex:none}.vs-grip:hover{color:var(--ink)}tr.vs-mov{outline:2px solid var(--ink);outline-offset:-2px;opacity:.75}body.vs-movendo,body.vs-movendo *{cursor:grabbing!important;user-select:none!important}.vs-ord{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}.vs-acr{display:flex;align-items:center;gap:4px;min-height:32px}.vs-acr .vs-x{margin-left:auto}
+.vs-ac{white-space:nowrap}.fn-chips{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 2px}.fn-chip{margin:0;cursor:pointer;position:relative}.fn-chip input{position:absolute;opacity:0;pointer-events:none;width:1px;height:1px}.fn-chip span{display:inline-block;padding:7px 14px;border-radius:999px;border:1px solid var(--line);background:var(--surface);font-size:13.5px;font-weight:600;color:var(--muted)}.fn-chip input:checked+span{background:var(--ink);color:var(--surface);border-color:var(--ink)}.fn-chip input:focus-visible+span{outline:2px solid var(--ink);outline-offset:2px}.vs-in.vs-lok{background:color-mix(in srgb,#16A06A 22%,var(--surface))}.vs-in.vs-lprob{background:color-mix(in srgb,var(--tally) 26%,var(--surface))}.vs-grip{cursor:grab;color:var(--muted);font-size:15px;line-height:1;padding:4px 2px;user-select:none;flex:none}.vs-grip:hover{color:var(--ink)}tr.vs-mov{outline:2px solid var(--ink);outline-offset:-2px;opacity:.75}body.vs-movendo,body.vs-movendo *{cursor:grabbing!important;user-select:none!important}.vs-ord{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}.vs-acr{display:flex;align-items:center;gap:4px;min-height:32px}.vs-acr .vs-x{margin-left:auto}
 .vs-b{width:26px;height:26px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--muted);font-weight:800;cursor:pointer;margin-left:3px}
 .vs-b.on{background:var(--tally);color:#fff;border-color:var(--tally)}
 .vs-b:hover{color:var(--ink);border-color:var(--ink)}
@@ -2041,6 +2041,9 @@ var CARGOS_PAD=[
 var CARGO_TIPOS=[['interno','Equipe interna'],['capta','Fornecedor: capta'],['edita','Fornecedor: edita'],['outro','Outro fornecedor']];
 function cargosTipo(t){return S.cargos.filter(function(c){return c.tipo===t}).map(function(c){return c.nome})}
 function cargosForn(){return S.cargos.filter(function(c){return c.tipo!=='interno'}).map(function(c){return c.nome})}
+function fTipos(f){return f&&f.tipos&&f.tipos.length?f.tipos:(f&&f.tipo?[f.tipo]:[])}
+function fTxt(f){return fTipos(f).join(', ')}
+function fTem(f,lista){return fTipos(f).some(function(t){return lista.indexOf(t)>=0})}
 function cargoPorNome(n){return S.cargos.filter(function(c){return c.nome===n})[0]}
 function emptyState(){var o0=emptyState0();garantirSenhas(o0);return o0}
 function emptyState0(){
@@ -2698,7 +2701,7 @@ function viewPainel(){
     h+='<div class="bar-l" style="margin-top:0"><span>'+conf+' de '+hoje.length+' confirmadas</span></div><div class="track g"><i style="width:'+Math.round(conf/hoje.length*100)+'%"></i></div>';
     hoje.forEach(function(d){
       var f=forn(d.fornecedorId),si=statusInfo(d.status);
-      h+='<div class="hrow"><div class="htime">'+esc(hh(d))+'</div><div>'+tituloDiaria(d)+'<div class="who2">'+esc(f?f.nome:'(removido)')+(f?' <small>'+esc(f.tipo.toLowerCase())+'</small>':'')+'</div>'+locaisBlock(d)+'</div><div class="rowfoot"><span class="status"><i class="dot '+si.cls+'"></i>'+si.txt+'</span>'+mapBtn(d);
+      h+='<div class="hrow"><div class="htime">'+esc(hh(d))+'</div><div>'+tituloDiaria(d)+'<div class="who2">'+esc(f?f.nome:'(removido)')+(f?' <small>'+esc(fTxt(f).toLowerCase())+'</small>':'')+'</div>'+locaisBlock(d)+'</div><div class="rowfoot"><span class="status"><i class="dot '+si.cls+'"></i>'+si.txt+'</span>'+mapBtn(d);
       if(d.status!=='confirmado')h+='<button class="btn sec sm" data-act="lembrar" data-id="'+d.id+'">'+(d.status==='lembrado'?'Reenviar lembrete':'Enviar lembrete')+'</button><button class="btn sec sm" data-act="confirmar" data-id="'+d.id+'">Confirmar</button>';
       h+='</div></div>';
     });
@@ -2801,7 +2804,7 @@ function viewHoje(){
     h+='<div class="sheetlist">';
     list.forEach(function(d){
       var f=forn(d.fornecedorId), si=statusInfo(d.status);
-      h+='<div class="row"><div class="time">'+esc(hh(d))+'</div><div>'+tituloDiaria(d)+'<div class="who2">'+esc(f?f.nome:'(removido)')+(f?' <small>'+esc(f.tipo.toLowerCase())+'</small>':'')+'</div>'+locaisBlock(d)+'</div>';
+      h+='<div class="row"><div class="time">'+esc(hh(d))+'</div><div>'+tituloDiaria(d)+'<div class="who2">'+esc(f?f.nome:'(removido)')+(f?' <small>'+esc(fTxt(f).toLowerCase())+'</small>':'')+'</div>'+locaisBlock(d)+'</div>';
       h+='<div class="rowfoot"><span class="status"><i class="dot '+si.cls+'"></i>'+si.txt+'</span>'+mapBtn(d);
       if(d.status!=='confirmado'){
         h+='<button class="btn sec sm" data-act="lembrar" data-id="'+d.id+'">'+(d.status==='lembrado'?'Reenviar lembrete':'Enviar lembrete')+'</button>';
@@ -2957,7 +2960,7 @@ function inicioSemana(s){var d=parse(s);return iso(new Date(d.getFullYear(),d.ge
 function legenda(){return '<p class="legend"><span><i class="dot sm"></i> Sem lembrete</span><span><i class="dot sm wait"></i> Aguardando resposta</span><span><i class="dot sm ok"></i> Confirmado</span></p>'}
 function diariaItem(d){
   var si=statusInfo(d.status),f=forn(d.fornecedorId);
-  return '<div class="item"><div style="min-width:0;flex:1 1 260px"><div class="t"><span class="time" style="font-size:17px">'+esc(hh(d))+'</span> '+tituloDiaria(d)+'</div><div class="who2">'+esc(f?f.nome:'(removido)')+(f?' <small>'+esc(f.tipo.toLowerCase())+'</small>':'')+'</div>'+locaisBlock(d)+'<div style="margin-top:6px"><span class="status"><i class="dot '+si.cls+'"></i>'+si.txt+'</span></div></div><div class="bar" style="margin:0">'+mapBtn(d)+(d.status!=='confirmado'?'<button class="btn sec sm" data-act="lembrar" data-id="'+d.id+'">Enviar lembrete</button><button class="btn sec sm" data-act="confirmar" data-id="'+d.id+'">Confirmar</button>':'')+'<button class="btn sec sm" data-act="editDiaria" data-id="'+d.id+'">Editar</button><button class="link" data-act="delDiaria" data-id="'+d.id+'">Excluir</button></div></div>';
+  return '<div class="item"><div style="min-width:0;flex:1 1 260px"><div class="t"><span class="time" style="font-size:17px">'+esc(hh(d))+'</span> '+tituloDiaria(d)+'</div><div class="who2">'+esc(f?f.nome:'(removido)')+(f?' <small>'+esc(fTxt(f).toLowerCase())+'</small>':'')+'</div>'+locaisBlock(d)+'<div style="margin-top:6px"><span class="status"><i class="dot '+si.cls+'"></i>'+si.txt+'</span></div></div><div class="bar" style="margin:0">'+mapBtn(d)+(d.status!=='confirmado'?'<button class="btn sec sm" data-act="lembrar" data-id="'+d.id+'">Enviar lembrete</button><button class="btn sec sm" data-act="confirmar" data-id="'+d.id+'">Confirmar</button>':'')+'<button class="btn sec sm" data-act="editDiaria" data-id="'+d.id+'">Editar</button><button class="link" data-act="delDiaria" data-id="'+d.id+'">Excluir</button></div></div>';
 }
 function painelDia(){
   var dia=ui.agDia, l=diasDoDia(dia);
@@ -3066,7 +3069,7 @@ function tmDetalhe(f,verFin){
   var num=waNum(f),nd=S.diarias.filter(function(d){return d.fornecedorId===f.id&&d.data>=today()}).length,mk=today().slice(0,7);
   var nm=S.diarias.filter(function(d){return d.fornecedorId===f.id&&String(d.data).slice(0,7)===mk}).length;
   var h='<div class="tm-d1"><h3>'+esc(f.nome)+'</h3><p>'+esc(f.tipo)+(f.cidade?' em '+esc(f.cidade):'')+'. '+nd+' diária'+(nd===1?'':'s')+' pela frente, '+nm+' neste mês.</p></div>';
-  h+='<div class="tm-tags"><span>'+esc(f.tipo)+'</span>'+(f.cidade?'<span>'+esc(f.cidade)+'</span>':'')+(f.exemplo?'<span class="ex">Exemplo</span>':'')+'</div>';
+  h+='<div class="tm-tags">'+fTipos(f).map(function(t){return '<span>'+esc(t)+'</span>'}).join('')+''+(f.cidade?'<span>'+esc(f.cidade)+'</span>':'')+(f.exemplo?'<span class="ex">Exemplo</span>':'')+'</div>';
   h+='<dl class="tm-info">';
   if(f.whats)h+='<div><dt>WhatsApp</dt><dd>'+esc(f.whats)+'</dd></div>';
   if(f.email)h+='<div><dt>E-mail</dt><dd>'+esc(f.email)+'</dd></div>';
@@ -3091,7 +3094,7 @@ function viewTime(l){
   h+='<div class="tm-card"><div class="tm-rows" role="list">';
   l.forEach(function(f,i){
     var on=(f.id===ui.tmSel);
-    h+='<div class="tm-row'+(on?' sel':'')+(on&&ui.tmOpen?' on':'')+'" data-id="'+f.id+'" role="listitem"><button class="tm-head" data-act="tmSel" data-id="'+f.id+'" aria-expanded="'+(on&&ui.tmOpen)+'"><span class="tm-i">('+pad2(i+1)+')</span><span class="tm-nm">'+esc(f.nome)+'</span><span class="tm-cg">'+esc(f.tipo)+'</span><i class="tm-arr" aria-hidden="true">↗</i></button><div class="tm-det"><div class="tm-det-in">'+tmDetalhe(f,verFin)+'</div></div></div>';
+    h+='<div class="tm-row'+(on?' sel':'')+(on&&ui.tmOpen?' on':'')+'" data-id="'+f.id+'" role="listitem"><button class="tm-head" data-act="tmSel" data-id="'+f.id+'" aria-expanded="'+(on&&ui.tmOpen)+'"><span class="tm-i">('+pad2(i+1)+')</span><span class="tm-nm">'+esc(f.nome)+'</span><span class="tm-cg">'+esc(fTxt(f))+'</span><i class="tm-arr" aria-hidden="true">↗</i></button><div class="tm-det"><div class="tm-det-in">'+tmDetalhe(f,verFin)+'</div></div></div>';
   });
   h+='</div><div class="tm-nav"><span class="tm-hint">Use as setas do teclado</span><button class="tm-btn" data-act="tmPrev" aria-label="Pessoa anterior">←</button><button class="tm-btn" data-act="tmNext" aria-label="Próxima pessoa">→</button></div></div></div></section>';
   return h;
@@ -3205,7 +3208,7 @@ function tmSelecionar(id,modo){
   });
   var f=forn(id),n=$('#tm-n');
   if(n){n.textContent=pad2(i+1);n.classList.remove('tick');void n.offsetWidth;n.classList.add('tick')}
-  var cap=$('#tm-cap');if(cap)cap.textContent=f.tipo+(f.cidade?' · '+f.cidade:'');
+  var cap=$('#tm-cap');if(cap)cap.textContent=fTxt(f)+(f.cidade?' · '+f.cidade:'');
   var ini=$('#tm-ini');if(ini)ini.textContent=iniciais(f.nome);
   var row=root.querySelector('.tm-row[data-id="'+id+'"]');
   if(row&&row.scrollIntoView&&!semMovimento())row.scrollIntoView({block:'nearest',behavior:'smooth'});
@@ -3224,18 +3227,18 @@ function viewForn(){
   h+='<div class="demnav"><div class="seg" role="group" aria-label="Lista ou pontuação">'+[['lista','Fornecedores'],['pont','Valores do mês']].map(function(x){return '<button class="'+(ui.eqSub===x[0]?'on':'')+'" data-act="eqSub" data-id="'+x[0]+'" aria-pressed="'+(ui.eqSub===x[0])+'">'+x[1]+'</button>'}).join('')+'</div>'+(ui.eqSub==='lista'?'<div class="seg" role="group" aria-label="Forma de ver a equipe">'+[['time','Time'],['planilha','Planilha']].map(function(x){return '<button class="'+(ui.eqVista===x[0]?'on':'')+'" data-act="eqVista" data-id="'+x[0]+'" aria-pressed="'+(ui.eqVista===x[0])+'">'+x[1]+'</button>'}).join('')+'</div>':'')+'<button class="btn" data-act="novoFornecedor">Novo fornecedor</button></div>';
   if(!S.fornecedores.length)return h+'<p class="empty">Nenhum fornecedor cadastrado. Cadastre filmmakers e fotógrafos para agendar diárias.</p>';
   if(ui.eqSub==='pont')return h+viewPont(verFin);
-  var tipos=[];cargosForn().concat(S.fornecedores.map(function(f){return f.tipo})).forEach(function(t){if(tipos.indexOf(t)<0&&S.fornecedores.some(function(f){return f.tipo===t}))tipos.push(t)});
+  var tipos=[];var todosT=cargosForn();S.fornecedores.forEach(function(f){todosT=todosT.concat(fTipos(f))});todosT.forEach(function(t){if(tipos.indexOf(t)<0&&S.fornecedores.some(function(f){return fTipos(f).indexOf(t)>=0}))tipos.push(t)});
   if(ui.eqFuncao!=='todas'&&tipos.indexOf(ui.eqFuncao)<0)ui.eqFuncao='todas';
   var cids=cidadesForn();if(ui.eqCidade&&cids.indexOf(ui.eqCidade)<0)ui.eqCidade='';
-  h+='<div class="demnav"><div class="seg" role="group" aria-label="Filtrar por função"><button class="'+(ui.eqFuncao==='todas'?'on':'')+'" data-act="eqFuncao" data-id="todas" aria-pressed="'+(ui.eqFuncao==='todas')+'">Todos <small>'+S.fornecedores.length+'</small></button>'+tipos.map(function(t){var n=S.fornecedores.filter(function(f){return f.tipo===t}).length;return '<button class="'+(ui.eqFuncao===t?'on':'')+'" data-act="eqFuncao" data-id="'+esc(t)+'" aria-pressed="'+(ui.eqFuncao===t)+'">'+esc(t)+' <small>'+n+'</small></button>'}).join('')+'</div><div class="filt" style="margin:0"><label for="eq-cid">Cidade</label><select id="eq-cid"><option value="">Todas as cidades</option>'+cids.map(function(c){return '<option'+(c===ui.eqCidade?' selected':'')+'>'+esc(c)+'</option>'}).join('')+'</select></div></div>';
-  var l=S.fornecedores.filter(function(f){return (ui.eqFuncao==='todas'||f.tipo===ui.eqFuncao)&&(!ui.eqCidade||norm(f.cidade)===norm(ui.eqCidade))}).sort(function(a,b){return a.nome.localeCompare(b.nome,'pt-BR')});
+  h+='<div class="demnav"><div class="seg" role="group" aria-label="Filtrar por função"><button class="'+(ui.eqFuncao==='todas'?'on':'')+'" data-act="eqFuncao" data-id="todas" aria-pressed="'+(ui.eqFuncao==='todas')+'">Todos <small>'+S.fornecedores.length+'</small></button>'+tipos.map(function(t){var n=S.fornecedores.filter(function(f){return fTipos(f).indexOf(t)>=0}).length;return '<button class="'+(ui.eqFuncao===t?'on':'')+'" data-act="eqFuncao" data-id="'+esc(t)+'" aria-pressed="'+(ui.eqFuncao===t)+'">'+esc(t)+' <small>'+n+'</small></button>'}).join('')+'</div><div class="filt" style="margin:0"><label for="eq-cid">Cidade</label><select id="eq-cid"><option value="">Todas as cidades</option>'+cids.map(function(c){return '<option'+(c===ui.eqCidade?' selected':'')+'>'+esc(c)+'</option>'}).join('')+'</select></div></div>';
+  var l=S.fornecedores.filter(function(f){return (ui.eqFuncao==='todas'||fTipos(f).indexOf(ui.eqFuncao)>=0)&&(!ui.eqCidade||norm(f.cidade)===norm(ui.eqCidade))}).sort(function(a,b){return a.nome.localeCompare(b.nome,'pt-BR')});
   if(!l.length)return h+'<p class="empty">Nenhum fornecedor com esse filtro.</p>';
   if(modoTime)return h+viewTime(l)+(S.fornecedores.some(function(f){return f.exemplo})?'<p class="tm-ex">As pessoas com a etiqueta Exemplo são fictícias. Os nomes reais entram quando o Mateus enviar a planilha.</p>':'');
   if(S.fornecedores.some(function(f){return f.exemplo}))h+='<div class="acnote" style="margin-top:10px"><b>Os fornecedores com a etiqueta Exemplo são fictícios.</b><span>Os nomes reais (fotógrafos, filmmakers, dronistas e editores) entram quando o Mateus enviar a planilha. Até lá você pode cadastrar os reais em Novo fornecedor.</span></div>';
   h+='<div class="tbl-wrap"><table class="planilha"><thead><tr><th>Prestador</th><th>Cargo</th><th>Cidade</th><th>Contato</th><th>Chave Pix</th><th><span class="vh">Ações</span></th></tr></thead><tbody>';
   l.forEach(function(f){
     var n=S.diarias.filter(function(d){return d.fornecedorId===f.id&&d.data>=today()}).length,num=waNum(f);
-    h+='<tr><td><b>'+esc(f.nome)+'</b>'+(f.exemplo?' <span class="ubadge sim">Exemplo</span>':'')+'<small>'+n+' diária'+(n===1?'':'s')+' pela frente</small></td><td>'+esc(f.tipo)+'</td><td>'+esc(f.cidade||'—')+'</td>';
+    h+='<tr><td><b>'+esc(f.nome)+'</b>'+(f.exemplo?' <span class="ubadge sim">Exemplo</span>':'')+'<small>'+n+' diária'+(n===1?'':'s')+' pela frente</small></td><td>'+esc(fTxt(f))+'</td><td>'+esc(f.cidade||'—')+'</td>';
     h+='<td>'+(f.whats?'<div>'+esc(f.whats)+'</div>':'')+(f.email?'<div>'+esc(f.email)+'</div>':'')+(!f.whats&&!f.email?'—':'')+'</td>';
     h+='<td>'+(f.pix?'<div class="pixl">'+esc(f.pix)+' <button class="link" data-act="copiarTxt" data-txt="'+esc(f.pix)+'" data-msg="Chave Pix copiada.">Copiar</button></div>':'—')+(f.doc?'<small>'+esc(f.doc)+'</small>':'')+'</td>';
     h+='<td><div class="acoes">'+(num?'<a class="btn sec sm" href="https://wa.me/'+num+'" target="_blank" rel="noopener noreferrer">WhatsApp</a>':'<span class="muted">sem WhatsApp</span>')+(f.email?'<a class="btn sec sm" href="mailto:'+esc(f.email)+'">E-mail</a>':'')+'<button class="btn sec sm" data-act="editFornecedor" data-id="'+f.id+'">Editar</button><button class="link" data-act="delFornecedor" data-id="'+f.id+'">Excluir</button></div></td></tr>';
@@ -3279,7 +3282,7 @@ function viewPont(verFin){
   h+='<h2 style="margin-top:22px">Fornecedores</h2><p class="sub" style="margin-bottom:10px">Toque em um fornecedor para ver cada diária que formou o valor.</p><div class="fpays">';
   rows.forEach(function(r){
     var f=r.f,dt=r.abertos?(r.prox?esc(fmt(r.prox,curto))+(r.datas.length>1?' <small>+'+(r.datas.length-1)+(r.datas.length-1===1?' data':' datas')+'</small>':''):'Sem data'):'Quitado';
-    h+='<button class="fpay" data-act="fornDet" data-id="'+f.id+'" aria-label="Ver as diárias de '+esc(f.nome)+'"><span class="uav" aria-hidden="true">'+esc(String(f.nome).charAt(0).toUpperCase())+'</span><span class="fp-main"><b>'+esc(f.nome)+'</b><small>'+esc(f.tipo)+(f.cidade?' · '+esc(f.cidade):'')+'</small></span><span class="fp-mid"><b>'+r.n+' diária'+(r.n===1?'':'s')+'</b>'+(verFin?'<small>× '+(r.vd?brl(r.vd):'sem valor')+'</small>':'')+'</span>'+(verFin?'<span class="fp-dates"><small>Pagar em</small><b>'+dt+'</b></span><span class="fp-val"><b>'+brl(r.tot)+'</b>'+stPill(r.st)+(r.st==='parcial'?'<small>falta '+brl(r.falta)+'</small>':'')+'</span>':'')+'</button>';
+    h+='<button class="fpay" data-act="fornDet" data-id="'+f.id+'" aria-label="Ver as diárias de '+esc(f.nome)+'"><span class="uav" aria-hidden="true">'+esc(String(f.nome).charAt(0).toUpperCase())+'</span><span class="fp-main"><b>'+esc(f.nome)+'</b><small>'+esc(fTxt(f))+(f.cidade?' · '+esc(f.cidade):'')+'</small></span><span class="fp-mid"><b>'+r.n+' diária'+(r.n===1?'':'s')+'</b>'+(verFin?'<small>× '+(r.vd?brl(r.vd):'sem valor')+'</small>':'')+'</span>'+(verFin?'<span class="fp-dates"><small>Pagar em</small><b>'+dt+'</b></span><span class="fp-val"><b>'+brl(r.tot)+'</b>'+stPill(r.st)+(r.st==='parcial'?'<small>falta '+brl(r.falta)+'</small>':'')+'</span>':'')+'</button>';
   });
   h+='</div>';
   if(verFin)h+='<p class="note">O valor de cada fornecedor é o número de diárias do mês vezes o valor por diária cadastrado na Equipe. A data de pagamento vem do serviço do cliente (data em que ele paga mais o prazo de pagamento).</p>';
@@ -3289,7 +3292,7 @@ function modalFornDet(id){
   var f=forn(id);if(!f)return;
   var verFin=can('fin'),r=fornMes(f,ui.eqMes),curto={day:'2-digit',month:'2-digit'};
   var h='<div class="doc-head"><h3>'+esc(f.nome)+' <small style="text-transform:capitalize">'+esc(mesLabel(ui.eqMes))+'</small></h3><button type="button" class="btn sec sm" data-act="fechar" aria-label="Fechar">Fechar</button></div>';
-  h+='<p class="muted" style="margin:2px 0 10px">'+esc(f.tipo)+(f.cidade?' · '+esc(f.cidade):'')+'</p>';
+  h+='<p class="muted" style="margin:2px 0 10px">'+esc(fTxt(f))+(f.cidade?' · '+esc(f.cidade):'')+'</p>';
   if(verFin){
     if(!r.vd)h+='<div class="fnote warn">Este fornecedor ainda não tem valor por diária. <button type="button" class="link" data-act="editFornecedor" data-id="'+f.id+'">Cadastrar agora</button></div>';
     h+='<div class="fresumo"><div><small>Conta</small><b>'+r.n+' diária'+(r.n===1?'':'s')+' × '+brl(r.vd)+'</b></div><div><small>Total do mês</small><b>'+brl(r.tot)+'</b></div><div><small>Já pago</small><b class="pos">'+brl(r.pago)+'</b></div><div><small>Falta pagar</small><b class="'+(r.falta>0?'neg':'pos')+'">'+brl(r.falta)+'</b></div></div>';
@@ -3740,7 +3743,7 @@ function matResultados(){
     l.forEach(function(d){
       var f=forn(d.fornecedorId),num=f?waNum(f):'';
       var txt='Olá, '+(f?f.nome:'')+'! Falta enviar o material bruto da diária de '+fmt(d.data)+' ('+d.cliente+(d.campanha?', '+d.campanha:'')+'). Pode subir no sistema? Obrigado!';
-      h+='<div class="mt-dia pend"><div class="mt-d1"><b>'+esc(fmt(d.data))+'</b><span>'+esc(d.cliente)+(d.campanha?' · '+esc(d.campanha):'')+'</span></div><div class="mt-d2">'+esc(f?f.nome:'(removido)')+(f?' <small>'+esc(f.tipo.toLowerCase())+'</small>':'')+'</div><div class="mt-d3"><span class="stp warn">Bruto pendente</span></div><div class="mt-d4"><button class="btn sec sm" data-act="material" data-id="'+d.id+'">Abrir material</button>'+(num?'<a class="btn sm" target="_blank" rel="noopener noreferrer" href="https://wa.me/'+num+'?text='+encodeURIComponent(txt)+'">Cobrar no WhatsApp</a>':'<span class="muted">sem WhatsApp</span>')+'</div></div>';
+      h+='<div class="mt-dia pend"><div class="mt-d1"><b>'+esc(fmt(d.data))+'</b><span>'+esc(d.cliente)+(d.campanha?' · '+esc(d.campanha):'')+'</span></div><div class="mt-d2">'+esc(f?f.nome:'(removido)')+(f?' <small>'+esc(fTxt(f).toLowerCase())+'</small>':'')+'</div><div class="mt-d3"><span class="stp warn">Bruto pendente</span></div><div class="mt-d4"><button class="btn sec sm" data-act="material" data-id="'+d.id+'">Abrir material</button>'+(num?'<a class="btn sm" target="_blank" rel="noopener noreferrer" href="https://wa.me/'+num+'?text='+encodeURIComponent(txt)+'">Cobrar no WhatsApp</a>':'<span class="muted">sem WhatsApp</span>')+'</div></div>';
     });
     return h+'</div>';
   }
@@ -3762,7 +3765,7 @@ function matResultados(){
     h+='<details class="mgrp" data-mk="'+esc(key)+'"'+(ui.pendFechados[key]?'':' open')+'><summary><span class="mg-t">'+esc(c)+'</span><span class="mg-n">'+g.n+(g.n===1?' arquivo':' arquivos')+' · '+fmtTam(g.sz)+'</span></summary><div class="mt-list">';
     Object.keys(g.dias).map(function(i){return g.dias[i]}).sort(function(a,b){return b.d.data.localeCompare(a.d.data)}).forEach(function(dd){
       var d=dd.d,f=forn(d.fornecedorId);
-      h+='<div class="mt-dia"><div class="mt-d1"><b>'+esc(fmt(d.data))+'</b><span>'+(d.campanha?esc(d.campanha):'Sem campanha')+'</span></div><div class="mt-d2">'+esc(f?f.nome:'(removido)')+(f?' <small>'+esc(f.tipo.toLowerCase())+'</small>':'')+'</div><div class="mt-d3">'+['bruto','editado','final'].map(function(k){var q=dd.k[k];return q[0]?'<span class="mt-tipo '+k+'">'+MAT_T[k]+' <b>'+q[0]+'</b> <small>'+fmtTam(q[1])+'</small></span>':''}).join('')+'</div><div class="mt-d4"><span class="muted">'+fmtTam(dd.sz)+'</span><button class="btn sec sm" data-act="material" data-id="'+d.id+'">Abrir material</button></div></div>';
+      h+='<div class="mt-dia"><div class="mt-d1"><b>'+esc(fmt(d.data))+'</b><span>'+(d.campanha?esc(d.campanha):'Sem campanha')+'</span></div><div class="mt-d2">'+esc(f?f.nome:'(removido)')+(f?' <small>'+esc(fTxt(f).toLowerCase())+'</small>':'')+'</div><div class="mt-d3">'+['bruto','editado','final'].map(function(k){var q=dd.k[k];return q[0]?'<span class="mt-tipo '+k+'">'+MAT_T[k]+' <b>'+q[0]+'</b> <small>'+fmtTam(q[1])+'</small></span>':''}).join('')+'</div><div class="mt-d4"><span class="muted">'+fmtTam(dd.sz)+'</span><button class="btn sec sm" data-act="material" data-id="'+d.id+'">Abrir material</button></div></div>';
     });
     h+='</div></details>';
   });
@@ -4014,7 +4017,7 @@ function vsTotais(c){
 function vsFmNome(id){if(id==='proprio')return 'Mateus (próprio)';var f=forn(id);return f?f.nome:'(removido)'}
 function vsFmCls(id){if(!id)return '';var h=0,k=String(id);for(var i=0;i<k.length;i++)h=(h*31+k.charCodeAt(i))>>>0;return 'fm'+(h%6)}
 function vsFmOpts(sel,cid){
-  var fs=S.fornecedores.filter(function(f){return cargosTipo('capta').indexOf(f.tipo)>=0&&(!String(cid||'').trim()||vsCidKey(f.cidade)===vsCidKey(cid))});
+  var fs=S.fornecedores.filter(function(f){return fTem(f,cargosTipo('capta'))&&(!String(cid||'').trim()||vsCidKey(f.cidade)===vsCidKey(cid))});
   var vazio=String(cid||'').trim()&&!fs.length;
   if(sel&&sel!=='proprio'&&!fs.some(function(f){return f.id===sel})){var o=forn(sel);if(o)fs.push(o)}
   return '<option value="">—</option><option value="proprio"'+(sel==='proprio'?' selected':'')+'>Mateus (próprio)</option>'+fs.map(function(f){return '<option value="'+esc(f.id)+'"'+(f.id===sel?' selected':'')+'>'+esc(f.nome)+'</option>'}).join('')+(vazio?'<option value="" disabled>Nenhum filmmaker cadastrado em '+esc(cid)+'</option>':'');
@@ -4272,7 +4275,8 @@ function vsImpDireto(inp){
   });
 }
 var UF_CID={AC:'rio branco',AL:'maceio',AP:'macapa',AM:'manaus',BA:'salvador',CE:'fortaleza',DF:'brasilia',ES:'vitoria',GO:'goiania',MA:'sao luis',MT:'cuiaba',MS:'campo grande',MG:'belo horizonte',PA:'belem',PB:'joao pessoa',PR:'curitiba',PE:'recife',PI:'teresina',RJ:'rio de janeiro',RN:'natal',RS:'porto alegre',RO:'porto velho',RR:'boa vista',SC:'florianopolis',SP:'sao paulo',SE:'aracaju',TO:'palmas'};
-function vsCidKey(c){var n=impNorm(c);return UF_CID[n.toUpperCase()]||n}
+var CID_AP={'minas gerais':'MG','rio grande do sul':'RS','pernambuco':'PE','ceara':'CE','distrito federal':'DF','bahia':'BA','parana':'PR','santa catarina':'SC','goias':'GO','espirito santo':'ES','poa':'RS','bh':'MG','rio':'RJ','sp':'SP'};
+function vsCidKey(c){var n=impNorm(c);if(CID_AP[n])n=CID_AP[n];return UF_CID[n.toUpperCase()]||n}
 function impSync(vv){
   var d=lista(vv.itData),n=d.length,u=Number(vv.pUnit)||0;
   vv.pDiarias=String(n);
@@ -4527,7 +4531,7 @@ function renderNav(){
   $('#nav-mob').innerHTML=mob.join('');
 }
 function renderVerComo(){
-  var vc=$('.verc'),ul0=usuarioLogado();if(vc)vc.style.display=(ul0&&ul0.perfil==='gestor')?'':'none';
+  var vc=$('.verc'),ul0=usuarioLogado();if(vc)vc.style.display='none';
   var sel=$('#vercomo');
   sel.innerHTML=S.usuarios.map(function(u){return '<option value="'+esc(u.id)+'"'+(u.id===S.usuarioId?' selected':'')+'>'+esc(u.nome)+' ('+esc((PERFIS[u.perfil]||{}).nome||u.perfil)+(u.simulado?', simulado':'')+')</option>'}).join('');
 }
@@ -4564,7 +4568,7 @@ function closeModal(skip){
 function lerForm(form){var fd=new FormData(form),o={};fd.forEach(function(v,k){if(o[k]===undefined)o[k]=v;else if(Array.isArray(o[k]))o[k].push(v);else o[k]=[o[k],v]});return o}
 function reabrirRascunho(){var r=ui.rascunho;ui.rascunho=null;if(!r)return;ui.tab=r.tab||'tarefas';render();modalDemanda(r.cat,r.id,r.valores,r.orc)}
 function fornOptions(sel){
-  return S.fornecedores.map(function(f){return '<option value="'+f.id+'"'+(f.id===sel?' selected':'')+'>'+esc(f.nome)+' ('+esc(f.tipo.toLowerCase())+')</option>'}).join('');
+  return S.fornecedores.map(function(f){return '<option value="'+f.id+'"'+(f.id===sel?' selected':'')+'>'+esc(f.nome)+' ('+esc(fTxt(f).toLowerCase())+')</option>'}).join('');
 }
 function cliList(){return '<datalist id="dl-cli">'+S.clientes.map(function(c){return '<option value="'+esc(c.nome)+'">'}).join('')+'</datalist>'}
 function cancelBtn(){return '<button type="button" class="btn sec" data-act="fechar">Cancelar</button>'}
@@ -4578,8 +4582,8 @@ function modalDiaria(dt){
 }
 function modalFornecedor(id){
   var f=id?forn(id):{nome:'',tipo:'Fotógrafo',whats:'',cidade:'',email:'',pix:'',doc:'',valorDiaria:''};
-  var tipos=cargosForn();if(f.tipo&&tipos.indexOf(f.tipo)<0)tipos.push(f.tipo);
-  openModal('<h3>'+(id?'Editar fornecedor':'Novo fornecedor')+'</h3><form data-form="fornecedor" data-id="'+(id||'')+'"><label for="f-nome">Nome</label><input id="f-nome" name="nome" required value="'+esc(f.nome)+'"><label for="f-tipo">Cargo</label><select id="f-tipo" name="tipo">'+tipos.map(function(t){return '<option'+(t===f.tipo?' selected':'')+'>'+t+'</option>'}).join('')+'</select><label for="f-cid">Cidade</label><input id="f-cid" name="cidade" list="dl-cid" autocomplete="off" required value="'+esc(f.cidade||'')+'" placeholder="Ex.: Maringá"><datalist id="dl-cid">'+cidadesForn().map(function(c){return '<option value="'+esc(c)+'">'}).join('')+'</datalist><label for="f-whats">Telefone / WhatsApp</label><input id="f-whats" name="whats" inputmode="numeric" value="'+esc(f.whats)+'" placeholder="5544999990000"><p class="help">Só números, com código do país e DDD. O botão de WhatsApp usa este número.</p><label for="f-mail">E-mail</label><input id="f-mail" name="email" type="email" autocomplete="off" value="'+esc(f.email||'')+'" placeholder="nome@exemplo.com">'+(can('fin')?'<label for="f-pix">Chave Pix</label><input id="f-pix" name="pix" autocomplete="off" value="'+esc(f.pix||'')+'"><label for="f-doc">CPF ou CNPJ</label><input id="f-doc" name="doc" autocomplete="off" value="'+esc(f.doc||'')+'">':'')+(S.settings.fotosEquipe?'<label>Foto (opcional)</label><div class="fotoup"><div class="fotoprev" id="f-prev">'+(f.foto?'<img alt="" src="'+esc(f.foto)+'">':'<span>Sem foto</span>')+'</div><div><input type="file" id="f-foto" accept="image/*"><input type="hidden" name="foto" id="f-foto-v" value="'+esc(f.foto||'')+'"><button type="button" class="link" data-act="fotoLimpar">Remover foto</button></div></div>':'')+(can('fin')?'<label for="f-vd">Valor por diária (R$)</label><input id="f-vd" name="valorDiaria" type="number" step="0.01" min="0" inputmode="decimal" value="'+esc(f.valorDiaria===undefined?'':f.valorDiaria)+'"><p class="help">Usado na pontuação do mês: diárias feitas vezes este valor.</p>':'')+'<div class="actions">'+cancelBtn()+'<button class="btn" type="submit">Salvar fornecedor</button></div></form>');
+  var tipos=cargosForn(),meus=id?fTipos(f):[];meus.forEach(function(t){if(tipos.indexOf(t)<0)tipos.push(t)});
+  openModal('<h3>'+(id?'Editar fornecedor':'Novo fornecedor')+'</h3><form data-form="fornecedor" data-id="'+(id||'')+'"><label for="f-nome">Nome</label><input id="f-nome" name="nome" required value="'+esc(f.nome)+'"><label>Funções</label><div class="fn-chips" role="group" aria-label="Funções do fornecedor">'+tipos.map(function(t){return '<label class="fn-chip"><input type="checkbox" name="tipos" value="'+esc(t)+'"'+(meus.indexOf(t)>=0?' checked':'')+'><span>'+esc(t)+'</span></label>'}).join('')+'</div><p class="help">Marque uma ou mais funções.</p><label for="f-cid">Cidade</label><input id="f-cid" name="cidade" list="dl-cid" autocomplete="off" required value="'+esc(f.cidade||'')+'" placeholder="Ex.: Maringá"><datalist id="dl-cid">'+cidadesForn().map(function(c){return '<option value="'+esc(c)+'">'}).join('')+'</datalist><label for="f-whats">Telefone / WhatsApp</label><input id="f-whats" name="whats" inputmode="numeric" value="'+esc(f.whats)+'" placeholder="5544999990000"><p class="help">Só números, com código do país e DDD. O botão de WhatsApp usa este número.</p><label for="f-mail">E-mail</label><input id="f-mail" name="email" type="email" autocomplete="off" value="'+esc(f.email||'')+'" placeholder="nome@exemplo.com">'+(can('fin')?'<label for="f-pix">Chave Pix</label><input id="f-pix" name="pix" autocomplete="off" value="'+esc(f.pix||'')+'"><label for="f-doc">CPF ou CNPJ</label><input id="f-doc" name="doc" autocomplete="off" value="'+esc(f.doc||'')+'">':'')+(S.settings.fotosEquipe?'<label>Foto (opcional)</label><div class="fotoup"><div class="fotoprev" id="f-prev">'+(f.foto?'<img alt="" src="'+esc(f.foto)+'">':'<span>Sem foto</span>')+'</div><div><input type="file" id="f-foto" accept="image/*"><input type="hidden" name="foto" id="f-foto-v" value="'+esc(f.foto||'')+'"><button type="button" class="link" data-act="fotoLimpar">Remover foto</button></div></div>':'')+(can('fin')?'<label for="f-vd">Valor por diária (R$)</label><input id="f-vd" name="valorDiaria" type="number" step="0.01" min="0" inputmode="decimal" value="'+esc(f.valorDiaria===undefined?'':f.valorDiaria)+'"><p class="help">Usado na pontuação do mês: diárias feitas vezes este valor.</p>':'')+'<div class="actions">'+cancelBtn()+'<button class="btn" type="submit">Salvar fornecedor</button></div></form>');
 }
 function marcaBlock(nome,atual){
   nome=String(nome||'').trim();
@@ -4598,7 +4602,7 @@ function modalServico(id){
   }
   var x=id?servico(id):null;
   var v=x||{cliente:'',marca:'',descricao:'',valor:'',custo:0,pagamentoCliente:'',fornecedores:[]};
-  var checks=S.fornecedores.map(function(f){return '<label><input type="checkbox" name="forn" value="'+f.id+'"'+(v.fornecedores.indexOf(f.id)>=0?' checked':'')+'>'+esc(f.nome)+' ('+esc(f.tipo.toLowerCase())+')</label>'}).join('');
+  var checks=S.fornecedores.map(function(f){return '<label><input type="checkbox" name="forn" value="'+f.id+'"'+(v.fornecedores.indexOf(f.id)>=0?' checked':'')+'>'+esc(f.nome)+' ('+esc(fTxt(f).toLowerCase())+')</label>'}).join('');
   openModal('<h3>'+(x?'Editar serviço':'Novo serviço')+'</h3><form data-form="servico" data-id="'+(x?x.id:'')+'"><label for="s-cli">Cliente</label><input id="s-cli" name="cliente" required list="dl-cli" autocomplete="off" value="'+esc(v.cliente)+'">'+cliList()+'<div id="s-marca-wrap">'+marcaBlock(v.cliente,v.marca||'')+'</div><label for="s-desc">Campanha ou trabalho</label><input id="s-desc" name="descricao" required value="'+esc(v.descricao)+'" placeholder="Ex.: La Bomba"><label for="s-val">Valor (R$)</label><input id="s-val" name="valor" type="number" step="0.01" min="0" inputmode="decimal" required value="'+esc(v.valor)+'"><label for="s-custo">Custo com fornecedores (R$)</label><input id="s-custo" name="custo" type="number" step="0.01" min="0" inputmode="decimal" value="'+esc(v.custo||0)+'"><p class="help">Quanto será pago aos fornecedores neste trabalho. Usado na rentabilidade.</p><label for="s-pag">Data em que o cliente vai pagar</label><input id="s-pag" name="pagamento" type="date"'+(x&&!x.pagamentoCliente?' disabled':'')+' value="'+esc(v.pagamentoCliente)+'"><label class="chk" for="s-semdata"><input type="checkbox" id="s-semdata" name="semData"'+(x&&!x.pagamentoCliente?' checked':'')+'>Ainda não tenho a data de pagamento</label><p class="help">O cliente costuma informar só depois de encerrar a demanda. O serviço fica com um aviso vermelho até você informar a data.</p><label>Fornecedores do serviço</label><div class="checks">'+checks+'</div><div class="actions">'+cancelBtn()+'<button class="btn" type="submit">'+(x?'Salvar alterações':'Salvar serviço')+'</button></div></form>');
 }
 function modalData(id,next){
@@ -4650,13 +4654,13 @@ function modalCliente(id,draft){
   openModal('<h3>'+(id?'Editar cliente':'Novo cliente')+'</h3>'+(ui.rascunho?'<p class="help" style="margin-top:0">Depois de salvar, você volta para a demanda que estava criando.</p>':'')+'<form data-form="cliente" data-id="'+(id||'')+'"><label for="c-nome">Nome</label><input id="c-nome" name="nome" required value="'+esc(c.nome)+'"><label for="c-con">Contato</label><input id="c-con" name="contato" value="'+esc(c.contato)+'" placeholder="Nome e área"><label for="c-tem">Este cliente tem submarcas?</label><select id="c-tem" name="tem"><option value="nao"'+(tem?'':' selected')+'>Não</option><option value="sim"'+(tem?' selected':'')+'>Sim</option></select><div id="c-marcas-wrap"'+(tem?'':' hidden')+'><p class="help">Cadastre cada submarca e, dentro dela, os responsáveis com cargo, telefone e e-mail.</p>'+marcasEditor(ms)+'</div><label for="c-obs">Observações</label><input id="c-obs" name="obs" value="'+esc(c.obs)+'"><div class="actions">'+cancelBtn()+'<button class="btn" type="submit">Salvar cliente</button></div></form>',true);
 }
 function respOpts(tipos,sel){
-  var l=S.fornecedores.filter(function(f){return tipos.indexOf(f.tipo)>=0}),ph='Sem responsável';
+  var l=S.fornecedores.filter(function(f){return fTem(f,tipos)}),ph='Sem responsável';
   if(ORC_CTX){
     if(!ORC_CTX.cidade)return '<option value="">Escolha a cidade primeiro</option>';
     l=l.filter(function(f){return norm(f.cidade)===norm(ORC_CTX.cidade)});
     if(!l.length)ph='Nenhum fornecedor em '+ORC_CTX.cidade;
   }
-  return '<option value="">'+esc(ph)+'</option>'+l.map(function(f){return '<option value="'+f.id+'"'+(f.id===sel?' selected':'')+'>'+esc(f.nome)+' ('+esc(f.tipo.toLowerCase())+')</option>'}).join('');
+  return '<option value="">'+esc(ph)+'</option>'+l.map(function(f){return '<option value="'+f.id+'"'+(f.id===sel?' selected':'')+'>'+esc(f.nome)+' ('+esc(fTxt(f).toLowerCase())+')</option>'}).join('');
 }
 function clientePut(){return S.clientes.find(function(c){return c.visib})||clienteDe('PUIG')}
 function respMarcaHtml(marca,sel){
@@ -5343,12 +5347,13 @@ var forms={
     ui.agDia=nd.data;ui.agMes=ui.agDia.slice(0,7);closeModal();commit();toast('Diária cadastrada.');
   },
   fornecedor:function(fd,id){
-    var o={nome:String(fd.get('nome')).trim(),tipo:fd.get('tipo'),whats:String(fd.get('whats')||'').replace(/\D/g,''),cidade:String(fd.get('cidade')||'').trim(),email:String(fd.get('email')||'').trim()};
+    var tps=fd.getAll('tipos').map(String);if(!tps.length){toast('Marque pelo menos uma função.');return}
+    var o={nome:String(fd.get('nome')).trim(),tipo:tps[0],tipos:tps,whats:String(fd.get('whats')||'').replace(/\D/g,''),cidade:String(fd.get('cidade')||'').trim(),email:String(fd.get('email')||'').trim()};
     if(fd.has('pix'))o.pix=String(fd.get('pix')||'').trim();
     if(fd.has('doc'))o.doc=String(fd.get('doc')||'').trim();
     if(fd.has('valorDiaria'))o.valorDiaria=Math.max(0,Number(fd.get('valorDiaria'))||0);
     if(S.settings.fotosEquipe&&fd.has('foto'))o.foto=String(fd.get('foto')||'');
-    if(id){var f=forn(id);if(f){f.nome=o.nome;f.tipo=o.tipo;f.whats=o.whats;f.cidade=o.cidade;f.email=o.email;if('pix' in o)f.pix=o.pix;if('doc' in o)f.doc=o.doc;if('valorDiaria' in o)f.valorDiaria=o.valorDiaria;if('foto' in o)f.foto=o.foto}}
+    if(id){var f=forn(id);if(f){f.nome=o.nome;f.tipo=o.tipo;f.tipos=o.tipos;f.whats=o.whats;f.cidade=o.cidade;f.email=o.email;if('pix' in o)f.pix=o.pix;if('doc' in o)f.doc=o.doc;if('valorDiaria' in o)f.valorDiaria=o.valorDiaria;if('foto' in o)f.foto=o.foto}}
     else{o.id=uid();S.fornecedores.push(o)}
     closeModal();commit();toast('Fornecedor salvo.');
   },
@@ -5727,13 +5732,13 @@ var forms={
       var emUso='';
       S.cargos.forEach(function(antigo){
         var novo=nova.filter(function(c){return c.id===antigo.id})[0];
-        if(!novo){var q=S.fornecedores.filter(function(f){return f.tipo===antigo.nome}).length+S.usuarios.filter(function(u){return u.cargo===antigo.nome}).length;if(q)emUso='O cargo '+antigo.nome+' está em uso por '+q+' pessoa'+(q===1?'':'s')+'. Mude o cargo delas antes de remover.'}
+        if(!novo){var q=S.fornecedores.filter(function(f){return fTipos(f).indexOf(antigo.nome)>=0}).length+S.usuarios.filter(function(u){return u.cargo===antigo.nome}).length;if(q)emUso='O cargo '+antigo.nome+' está em uso por '+q+' pessoa'+(q===1?'':'s')+'. Mude o cargo delas antes de remover.'}
       });
       if(emUso){toast(emUso);return}
       S.cargos.forEach(function(antigo){
         var novo=nova.filter(function(c){return c.id===antigo.id})[0];
         if(novo&&novo.nome!==antigo.nome){
-          S.fornecedores.forEach(function(f){if(f.tipo===antigo.nome)f.tipo=novo.nome});
+          S.fornecedores.forEach(function(f){if(f.tipo===antigo.nome)f.tipo=novo.nome;if(f.tipos)f.tipos=f.tipos.map(function(t){return t===antigo.nome?novo.nome:t})});
           S.usuarios.forEach(function(u){if(u.cargo===antigo.nome)u.cargo=novo.nome});
         }
       });
