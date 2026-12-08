@@ -1,13 +1,11 @@
 rules_version = '2';
+
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Só contas da empresa (e-mails abaixo) leem e escrevem o estado do app.
+    // Estado do Welldone OS: so quem fez login com uma conta criada no console.
+    // O cadastro pelo site esta desativado em Authentication > Configuracoes.
     match /welldone/{doc} {
-      allow read, write: if request.auth != null
-        && request.auth.token.email in [
-          'TROQUE-PELO-EMAIL-DO-MATEUS',
-          'TROQUE-PELO-EMAIL-DO-SMURK'
-        ];
+      allow read, write: if request.auth != null;
     }
   }
 }
