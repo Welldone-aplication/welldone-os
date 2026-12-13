@@ -3268,17 +3268,18 @@ function svcDeDia(d){
   })[0];
 }
 function diaPaga(d){var x=svcDeDia(d);return d.pagoEm||((x&&x.fornPago)?(x.fornPagoEm||'svc'):'')}
+function valorDia(d){var f=forn(d.fornecedorId),vd=Number(f&&f.valorDiaria)||0;if(d&&d.visibLinha){var l=null;(S.visib||[]).some(function(c){return c.linhas.some(function(x){if(x.id===d.visibLinha){l=x;return true}return false})});if(l&&!(l.custo===''||l.custo==null))return vsNum(l.custo)}return vd}
 function fornMes(f,mk){
   var vd=Number(f.valorDiaria)||0,t=today();
   var its=diariasMes(f.id,mk).slice().sort(function(a,b){return a.data.localeCompare(b.data)||hkey(a).localeCompare(hkey(b))}).map(function(d){
     var x=svcDeDia(d),pg=diaPaga(d),dp=x?dataPagFornecedor(x):'';
-    return {d:d,s:x,valor:vd,pago:!!pg,pagoEm:(pg&&pg!=='svc')?pg:'',viaSvc:pg==='svc'||(!!pg&&!d.pagoEm),dataPag:dp,atras:!pg&&!!dp&&dp<t};
+    return {d:d,s:x,valor:valorDia(d),pago:!!pg,pagoEm:(pg&&pg!=='svc')?pg:'',viaSvc:pg==='svc'||(!!pg&&!d.pagoEm),dataPag:dp,atras:!pg&&!!dp&&dp<t};
   });
-  var tot=its.length*vd,pago=0;its.forEach(function(i){if(i.pago)pago+=i.valor});
+  var tot=0,pago=0,misto=false;its.forEach(function(i){tot+=i.valor;if(i.valor!==vd)misto=true;if(i.pago)pago+=i.valor});
   var ab=its.filter(function(i){return !i.pago}),datas=[];
   ab.forEach(function(i){if(i.dataPag&&datas.indexOf(i.dataPag)<0)datas.push(i.dataPag)});datas.sort();
   var st=!its.length?'':(!ab.length?'pago':(ab.some(function(i){return i.atras})?'atrasado':(pago>0?'parcial':'apagar')));
-  return {f:f,its:its,vd:vd,n:its.length,tot:tot,pago:pago,falta:tot-pago,abertos:ab.length,datas:datas,semData:ab.some(function(i){return !i.dataPag}),prox:datas[0]||'',st:st};
+  return {f:f,its:its,vd:vd,misto:misto,semValor:its.some(function(i){return !i.valor}),n:its.length,tot:tot,pago:pago,falta:tot-pago,abertos:ab.length,datas:datas,semData:ab.some(function(i){return !i.dataPag}),prox:datas[0]||'',st:st};
 }
 var ST_FORN={pago:['Pago','ok'],atrasado:['Atrasado','bad'],parcial:['Parcial','part'],apagar:['A pagar','warn']};
 function stPill(st){var x=ST_FORN[st];return x?'<span class="stp '+x[1]+'">'+x[0]+'</span>':''}
@@ -3294,20 +3295,31 @@ function viewPont(verFin){
   h+='<h2 style="margin-top:22px">Fornecedores</h2><p class="sub" style="margin-bottom:10px">Toque em um fornecedor para ver cada diária que formou o valor.</p><div class="fpays">';
   rows.forEach(function(r){
     var f=r.f,dt=r.abertos?(r.prox?esc(fmt(r.prox,curto))+(r.datas.length>1?' <small>+'+(r.datas.length-1)+(r.datas.length-1===1?' data':' datas')+'</small>':''):'Sem data'):'Quitado';
-    h+='<button class="fpay" data-act="fornDet" data-id="'+f.id+'" aria-label="Ver as diárias de '+esc(f.nome)+'"><span class="uav" aria-hidden="true">'+esc(String(f.nome).charAt(0).toUpperCase())+'</span><span class="fp-main"><b>'+esc(f.nome)+'</b><small>'+esc(fTxt(f))+(f.cidade?' · '+esc(f.cidade):'')+'</small></span><span class="fp-mid"><b>'+r.n+' diária'+(r.n===1?'':'s')+'</b>'+(verFin?'<small>× '+(r.vd?brl(r.vd):'sem valor')+'</small>':'')+'</span>'+(verFin?'<span class="fp-dates"><small>Pagar em</small><b>'+dt+'</b></span><span class="fp-val"><b>'+brl(r.tot)+'</b>'+stPill(r.st)+(r.st==='parcial'?'<small>falta '+brl(r.falta)+'</small>':'')+'</span>':'')+'</button>';
+    h+='<button class="fpay" data-act="fornDet" data-id="'+f.id+'" aria-label="Ver as diárias de '+esc(f.nome)+'"><span class="uav" aria-hidden="true">'+esc(String(f.nome).charAt(0).toUpperCase())+'</span><span class="fp-main"><b>'+esc(f.nome)+'</b><small>'+esc(fTxt(f))+(f.cidade?' · '+esc(f.cidade):'')+'</small></span><span class="fp-mid"><b>'+r.n+' diária'+(r.n===1?'':'s')+'</b>'+(verFin?'<small>'+(r.misto?(r.tot?'valores por diária':'sem valor'):'× '+(r.vd?brl(r.vd):'sem valor'))+'</small>':'')+'</span>'+(verFin?'<span class="fp-dates"><small>Pagar em</small><b>'+dt+'</b></span><span class="fp-val"><b>'+brl(r.tot)+'</b>'+stPill(r.st)+(r.st==='parcial'?'<small>falta '+brl(r.falta)+'</small>':'')+'</span>':'')+'</button>';
   });
   h+='</div>';
   if(verFin)h+='<p class="note">O valor de cada fornecedor é o número de diárias do mês vezes o valor por diária cadastrado na Equipe. A data de pagamento vem do serviço do cliente (data em que ele paga mais o prazo de pagamento).</p>';
   return h;
 }
+function fornFechTxt(f,r){var c={day:'2-digit',month:'2-digit'};
+  return 'Olá, '+f.nome.split(' ')[0]+'! Segue o seu fechamento de '+mesLabel(ui.eqMes)+' com a Welldone:\n\n'+r.its.map(function(i){var d=i.d;return '• '+fmt(d.data,c)+' · '+d.cliente+(d.campanha?' '+d.campanha:'')+' · '+primeiroLocalTxt(d)+': '+brl(i.valor).replace(/\u00a0/g,' ')+(i.pago?' (pago)':'')}).join('\n')+'\n\nTotal: '+brl(r.tot).replace(/\u00a0/g,' ')+' ('+r.n+' diária'+(r.n===1?'':'s')+')'+(r.pago?'\nJá pago: '+brl(r.pago).replace(/\u00a0/g,' ')+'\nFalta pagar: '+brl(r.falta).replace(/\u00a0/g,' '):'')+'\n\nConfere para você?'}
+function fornFechDoc(f,r){var c={day:'2-digit',month:'2-digit',year:'numeric'},td='padding:7px 9px;border-bottom:1px solid #e6e6e2;font-size:12.5px;text-align:left;vertical-align:top';
+  var h='<div class="doc" style="padding:26px 28px;color:#111;background:#fff"><div style="display:flex;justify-content:space-between;gap:16px;align-items:flex-end;border-bottom:3px solid #111;padding-bottom:10px"><div><small style="letter-spacing:.08em;text-transform:uppercase;color:#666">Welldone Media · fechamento de diárias</small><h2 style="margin:4px 0 0;font-size:24px">'+esc(f.nome)+'</h2><div style="color:#555;font-size:13px">'+esc(fTxt(f))+(f.cidade?' · '+esc(f.cidade):'')+'</div></div><div style="text-align:right;font-size:13px;color:#555"><b style="text-transform:capitalize;color:#111;font-size:15px">'+esc(mesLabel(ui.eqMes))+'</b><br>Gerado em '+esc(fmt(today()))+'</div></div>';
+  h+='<table style="width:100%;border-collapse:collapse;margin-top:14px"><thead><tr>'+['Data','Serviço','Local','Valor','Situação'].map(function(t,k){return '<th style="'+td+';background:#111;color:#fff;font-size:11px;text-transform:uppercase;letter-spacing:.04em'+(k===3?';text-align:right':'')+'">'+t+'</th>'}).join('')+'</tr></thead><tbody>';
+  r.its.forEach(function(i){var d=i.d;h+='<tr><td style="'+td+';white-space:nowrap">'+esc(fmt(d.data,c))+(d.horario?'<br><span style="color:#777">'+esc(hh(d))+'</span>':'')+'</td><td style="'+td+'"><b>'+esc(d.cliente)+'</b>'+(d.campanha?'<br>'+esc(d.campanha):'')+'</td><td style="'+td+'">'+esc(descLocais(d))+'</td><td style="'+td+';text-align:right;white-space:nowrap"><b>'+brl(i.valor)+'</b></td><td style="'+td+'">'+(i.pago?'Pago'+(i.pagoEm?' em '+esc(fmt(i.pagoEm,{day:'2-digit',month:'2-digit'})):''):'A pagar'+(i.dataPag?' em '+esc(fmt(i.dataPag,{day:'2-digit',month:'2-digit'})):''))+'</td></tr>'});
+  h+='</tbody></table><div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap">'+[['Diárias',String(r.n)],['Total do mês',brl(r.tot)],['Já pago',brl(r.pago)],['Falta pagar',brl(r.falta)]].map(function(x,k){return '<div style="flex:1 1 130px;border:1px solid #d9d9d4;border-radius:10px;padding:9px 12px'+(k===3?';background:#111;color:#fff;border-color:#111':'')+'"><small style="display:block;text-transform:uppercase;letter-spacing:.05em;font-size:10.5px;opacity:.75">'+x[0]+'</small><b style="font-size:17px">'+x[1]+'</b></div>'}).join('')+'</div>';
+  if(f.pix)h+='<p style="margin:14px 0 0;font-size:13px;color:#444">Chave Pix para pagamento: <b>'+esc(f.pix)+'</b></p>';
+  return h+'</div>'}
+function modalFornFech(id){var f=forn(id);if(!f)return;var r=fornMes(f,ui.eqMes),txt=fornFechTxt(f,r),num=String(f.whats||'').replace(/\D/g,'');VS_MSG['fech-'+id]=txt;
+  openModal('<div class="doc-head"><h3>Fechamento <small>'+esc(f.nome)+'</small></h3><button type="button" class="btn sec sm" data-act="fornDet" data-id="'+f.id+'">Voltar</button></div><div class="doc-tools"><div class="dt-row"><button type="button" class="btn" data-act="docPrint">Baixar PDF</button>'+(num?'<a class="btn sec" href="'+esc(waLink(f,txt))+'" target="_blank" rel="noopener noreferrer">Enviar resumo no WhatsApp</a>':'')+'<button type="button" class="btn sec" data-act="vsMsgCopiar" data-id="fech-'+esc(id)+'">Copiar resumo</button><span class="muted">No PDF, escolha “Salvar como PDF” no lugar da impressora.'+(num?'':' Este fornecedor está sem WhatsApp cadastrado.')+'</span></div></div><div class="docbox">'+fornFechDoc(f,r)+'</div>',true)}
 function modalFornDet(id){
   var f=forn(id);if(!f)return;
   var verFin=can('fin'),r=fornMes(f,ui.eqMes),curto={day:'2-digit',month:'2-digit'};
   var h='<div class="doc-head"><h3>'+esc(f.nome)+' <small style="text-transform:capitalize">'+esc(mesLabel(ui.eqMes))+'</small></h3><button type="button" class="btn sec sm" data-act="fechar" aria-label="Fechar">Fechar</button></div>';
   h+='<p class="muted" style="margin:2px 0 10px">'+esc(fTxt(f))+(f.cidade?' · '+esc(f.cidade):'')+'</p>';
   if(verFin){
-    if(!r.vd)h+='<div class="fnote warn">Este fornecedor ainda não tem valor por diária. <button type="button" class="link" data-act="editFornecedor" data-id="'+f.id+'">Cadastrar agora</button></div>';
-    h+='<div class="fresumo"><div><small>Conta</small><b>'+r.n+' diária'+(r.n===1?'':'s')+' × '+brl(r.vd)+'</b></div><div><small>Total do mês</small><b>'+brl(r.tot)+'</b></div><div><small>Já pago</small><b class="pos">'+brl(r.pago)+'</b></div><div><small>Falta pagar</small><b class="'+(r.falta>0?'neg':'pos')+'">'+brl(r.falta)+'</b></div></div>';
+    if(r.semValor)h+='<div class="fnote warn">Há diária sem valor: preencha o custo na planilha da campanha ou cadastre o valor por diária do fornecedor. <button type="button" class="link" data-act="editFornecedor" data-id="'+f.id+'">Cadastrar agora</button></div>';
+    h+='<div class="fresumo"><div><small>Conta</small><b>'+r.n+' diária'+(r.n===1?'':'s')+(r.misto?'':' × '+brl(r.vd))+'</b></div><div><small>Total do mês</small><b>'+brl(r.tot)+'</b></div><div><small>Já pago</small><b class="pos">'+brl(r.pago)+'</b></div><div><small>Falta pagar</small><b class="'+(r.falta>0?'neg':'pos')+'">'+brl(r.falta)+'</b></div></div>';
     if(f.pix||f.doc)h+='<div class="fpix">'+(f.pix?'<span><small>Chave Pix</small><b>'+esc(f.pix)+'</b></span><button type="button" class="btn sec sm" data-act="copiarTxt" data-txt="'+esc(f.pix)+'" data-msg="Chave Pix copiada.">Copiar Pix</button>':'')+(f.doc?'<span><small>CPF ou CNPJ</small><b>'+esc(f.doc)+'</b></span><button type="button" class="btn sec sm" data-act="copiarTxt" data-txt="'+esc(f.doc)+'" data-msg="CPF/CNPJ copiado.">Copiar</button>':'')+'</div>';
   }
   h+='<div class="tbl-wrap"><table class="planilha"><thead><tr><th>Data</th><th>Serviço</th><th>Local</th>'+(verFin?'<th class="r">Valor</th><th>Pagamento</th><th>Situação</th>':'')+'</tr></thead><tbody>';
@@ -3327,7 +3339,7 @@ function modalFornDet(id){
     var gr={};r.its.filter(function(i){return !i.pago}).forEach(function(i){var k=i.dataPag||'sem';gr[k]=gr[k]||{n:0,v:0};gr[k].n++;gr[k].v+=i.valor});
     var ks=Object.keys(gr).sort(function(a,b){return a==='sem'?1:(b==='sem'?-1:a.localeCompare(b))});
     if(ks.length)h+='<h4 class="fh">Falta pagar, por data</h4><div class="fgroups">'+ks.map(function(k){return '<span class="fg"><b>'+(k==='sem'?'Sem data':esc(fmt(k,curto)))+'</b>'+brl(gr[k].v)+' <small>'+gr[k].n+' diária'+(gr[k].n===1?'':'s')+'</small></span>'}).join('')+'</div>';
-    h+='<div class="actions">'+(r.abertos&&r.vd?'<button type="button" class="btn" data-act="pagarTudoForn" data-id="'+f.id+'">Marcar tudo como pago ('+brl(r.falta)+')</button>':'')+'<button type="button" class="btn sec" data-act="fechar">Fechar</button></div>';
+    h+='<div class="actions">'+(r.n?'<button type="button" class="btn sec" data-act="fornFech" data-id="'+f.id+'">Fechamento para enviar (PDF / WhatsApp)</button>':'')+(r.abertos&&r.falta>0?'<button type="button" class="btn" data-act="pagarTudoForn" data-id="'+f.id+'">Marcar tudo como pago ('+brl(r.falta)+')</button>':'')+'<button type="button" class="btn sec" data-act="fechar">Fechar</button></div>';
   }else h+='<div class="actions"><button type="button" class="btn sec" data-act="fechar">Fechar</button></div>';
   openModal(h,true);
 }
@@ -4084,7 +4096,7 @@ function vsPinta(tr,l){if(!tr)return;tr.classList.toggle('prob',vsTodos(l,'prob'
   (l.extra||[]).forEach(function(x,i){p(tr.querySelector('[data-vs=xs][data-i="'+i+'"]'),x);p(tr.querySelector('[data-vs=xl][data-i="'+i+'"]'),x)})}
 function vsXMarca(id,el,k){var c=vsAtual();if(!c)return;var l=c.linhas.filter(function(x){return x.id===id})[0],x=l&&l.extra&&l.extra[Number(el.dataset.i)];if(!x)return;vsSnap();x[k]=!x[k];save();el.classList.toggle('on',!!x[k]);el.setAttribute('aria-pressed',String(!!x[k]));vsPinta(el.closest('tr'),l);var kp=$('#vs-kpis');if(kp)kp.innerHTML=vsKpis(c)}
 var VS_SEL=[];
-var WD_VER='20261210-2045';
+var WD_VER='20261213-1620';
 function wdChecaVersao(){try{fetch('index.html?nv='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(h){var m=h.match(/var WD_VER='([^']+)'/);if(!m||m[1]===WD_VER||document.getElementById('wd-nova'))return;var b=document.createElement('div');b.id='wd-nova';b.setAttribute('role','status');b.style.cssText='position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:9999;background:#111;color:#fff;padding:10px 14px;border-radius:12px;font:600 14px/1.3 inherit;display:flex;gap:12px;align-items:center;box-shadow:0 8px 30px rgba(0,0,0,.3)';b.innerHTML='<span>Tem uma versão nova do Welldone OS.</span><button type="button" style="background:#fff;color:#111;border:0;border-radius:8px;padding:7px 12px;font:inherit;cursor:pointer">Atualizar agora</button>';b.querySelector('button').onclick=function(){location.replace(location.pathname+'?v='+m[1])};document.body.appendChild(b)}).catch(function(){})}catch(e){}}
 setTimeout(wdChecaVersao,4000);setInterval(wdChecaVersao,120000);
 document.addEventListener('change',function(e){var t=e.target;if(!t.classList||!t.classList.contains('cid-filtro'))return;var fm=t.closest('form'),sel=fm&&fm.querySelector('select[name=fornecedor]');if(!sel)return;var at=sel.value;sel.innerHTML='<option value="">Escolha o fornecedor</option>'+fornOptions(at,t.value);sel.value=at});
@@ -5088,6 +5100,7 @@ var actions={
     else gcConectar();
   },
   saldoIni:function(){modalSaldoIni()},
+  fornFech:function(id){modalFornFech(id)},
   gcAgora:function(){GC_T0=0;GC_ST='';gcSincronizar();toast('Conferindo o Google Agenda...')},
   gcRenovar:function(){gcEntrar(function(){render();gcCarregar();gcAgendar(1500)})},
   abrirVisib:function(){ui.tab='tarefas';ui.demVista='visib';render()},
@@ -5206,8 +5219,8 @@ var actions={
   fornDet:function(id){ui.fornDetId=id;modalFornDet(id)},
   pagarDia:function(id){
     var d=diaria(id);if(!d||diaPaga(d))return;
-    var f=forn(d.fornecedorId),vd=Number(f&&f.valorDiaria)||0;
-    if(!(vd>0)){toast('Cadastre o valor por diária deste fornecedor primeiro.');return}
+    var f=forn(d.fornecedorId),vd=valorDia(d);
+    if(!(vd>0)){toast('Esta diária está sem valor. Preencha o custo na campanha ou o valor por diária do fornecedor.');return}
     d.pagoEm=today();
     S.lancamentos.push({id:uid(),data:today(),tipo:'gasto',categoria:'Pagamento de prestador',referencia:f.nome,descricao:'Diária de '+f.nome+', '+fmt(d.data,{day:'2-digit',month:'2-digit'})+', '+d.cliente,valor:vd,nf:'nao',forma:'pix',diaKey:d.id});
     logAtv('Diária paga: '+f.nome+', '+fmt(d.data,{day:'2-digit',month:'2-digit'}));commit();toast('Pagamento lançado no fluxo de caixa.');modalFornDet(d.fornecedorId);
@@ -5218,10 +5231,10 @@ var actions={
     logAtv('Pagamento de diária desfeito: '+nomeDe(d.fornecedorId));commit();toast('Pagamento desfeito.');modalFornDet(d.fornecedorId);
   },
   pagarTudoForn:function(id){
-    var f=forn(id);if(!f)return;var r=fornMes(f,ui.eqMes),vd=Number(f.valorDiaria)||0,n=0;
-    if(!(vd>0)){toast('Cadastre o valor por diária deste fornecedor primeiro.');return}
+    var f=forn(id);if(!f)return;var r=fornMes(f,ui.eqMes),n=0;
+    if(!(r.falta>0)){toast('As diárias em aberto estão sem valor. Preencha o custo na campanha ou o valor por diária do fornecedor.');return}
     r.its.forEach(function(i){
-      if(i.pago)return;
+      if(i.pago||!(i.valor>0))return;var vd=i.valor;
       i.d.pagoEm=today();n++;
       S.lancamentos.push({id:uid(),data:today(),tipo:'gasto',categoria:'Pagamento de prestador',referencia:f.nome,descricao:'Diária de '+f.nome+', '+fmt(i.d.data,{day:'2-digit',month:'2-digit'})+', '+i.d.cliente,valor:vd,nf:'nao',forma:'pix',diaKey:i.d.id});
     });
