@@ -2356,8 +2356,8 @@ function custoEstOrc(o){
 }
 function despTot(o){var t=0;((o&&o.despesas)||[]).forEach(function(x){t+=Number(x.valor)||0});return t}
 function despLinha(n,v){return '<div class="des-row"><input name="desNome" placeholder="Ex.: hospedagem, passagem, alimentação" aria-label="Descrição da despesa" autocomplete="off" value="'+esc(n||'')+'"><input name="desValor" type="number" step="0.01" min="0" inputmode="decimal" placeholder="R$" aria-label="Valor da despesa" value="'+esc(v===0||v?v:'')+'"><button type="button" class="vs-xx" data-act="desDel" title="Remover esta despesa" aria-label="Remover esta despesa">×</button></div>'}
-function despHtml(lista){var t=0;lista.forEach(function(x){t+=Number(x.valor)||0});return '<fieldset class="des-box"><legend>Despesas operacionais</legend><p class="help" style="margin-top:0">Hospedagem, passagem, alimentação e outros gastos do trabalho. Entram no custo do orçamento (e no lucro), mas não aparecem na proposta do cliente nem mudam o valor cobrado.</p><div id="des-list">'+lista.map(function(x){return despLinha(x.nome,x.valor)}).join('')+'</div><div class="bar" style="margin:6px 0 0;align-items:center"><button type="button" class="btn sec sm" data-act="desAdd">+ Nova despesa</button><span class="muted">Total de despesas: <b id="des-tot">'+brl(t)+'</b></span></div></fieldset>'}
-function despSoma(){var el=document.getElementById('des-tot');if(!el)return;var t=0;[].forEach.call(document.querySelectorAll('#des-list [name=desValor]'),function(i){t+=Number(i.value)||0});el.textContent=brl(t)}
+function despHtml(lista){var t=0;lista.forEach(function(x){t+=Number(x.valor)||0});return '<fieldset class="des-box"><legend>Despesas operacionais</legend><p class="help" style="margin-top:0">Hospedagem, passagem, alimentação e outros gastos do trabalho. São cobradas do cliente: somam no total do orçamento, aparecem na proposta e também entram no custo, então não mexem no lucro.</p><div id="des-list">'+lista.map(function(x){return despLinha(x.nome,x.valor)}).join('')+'</div><div class="bar" style="margin:6px 0 0;align-items:center"><button type="button" class="btn sec sm" data-act="desAdd">+ Nova despesa</button><span class="muted">Total de despesas: <b id="des-tot">'+brl(t)+'</b></span></div></fieldset>'}
+function despSoma(){var el=document.getElementById('des-tot');if(!el)return;var t=0;[].forEach.call(document.querySelectorAll('#des-list [name=desValor]'),function(i){t+=Number(i.value)||0});el.textContent=brl(t);var ov=document.getElementById('orc-val'),ot=document.getElementById('orc-tot');if(ot)ot.textContent=brl((Number(ov&&ov.value)||0)+t)}
 /* sessão com financeiro: incorpora as filas deixadas pelos outros perfis. Devolve true se mudou algo. */
 function conciliarFilas(){
   var mud=false;
@@ -4121,10 +4121,10 @@ function vsPinta(tr,l){if(!tr)return;tr.classList.toggle('prob',vsTodos(l,'prob'
   (l.extra||[]).forEach(function(x,i){p(tr.querySelector('[data-vs=xs][data-i="'+i+'"]'),x);p(tr.querySelector('[data-vs=xl][data-i="'+i+'"]'),x)})}
 function vsXMarca(id,el,k){var c=vsAtual();if(!c)return;var l=c.linhas.filter(function(x){return x.id===id})[0],x=l&&l.extra&&l.extra[Number(el.dataset.i)];if(!x)return;vsSnap();x[k]=!x[k];save();el.classList.toggle('on',!!x[k]);el.setAttribute('aria-pressed',String(!!x[k]));vsPinta(el.closest('tr'),l);var kp=$('#vs-kpis');if(kp)kp.innerHTML=vsKpis(c)}
 var VS_SEL=[];
-var WD_VER='20261214-2040';
+var WD_VER='20261214-2100';
 function wdChecaVersao(){try{fetch('index.html?nv='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(h){var m=h.match(/var WD_VER='([^']+)'/);if(!m||m[1]===WD_VER||document.getElementById('wd-nova'))return;var b=document.createElement('div');b.id='wd-nova';b.setAttribute('role','status');b.style.cssText='position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:9999;background:#111;color:#fff;padding:10px 14px;border-radius:12px;font:600 14px/1.3 inherit;display:flex;gap:12px;align-items:center;box-shadow:0 8px 30px rgba(0,0,0,.3)';b.innerHTML='<span>Tem uma versão nova do Welldone OS.</span><button type="button" style="background:#fff;color:#111;border:0;border-radius:8px;padding:7px 12px;font:inherit;cursor:pointer">Atualizar agora</button>';b.querySelector('button').onclick=function(){location.replace(location.pathname+'?v='+m[1])};document.body.appendChild(b)}).catch(function(){})}catch(e){}}
 setTimeout(wdChecaVersao,4000);setInterval(wdChecaVersao,120000);
-document.addEventListener('input',function(e){if(e.target&&e.target.name==='desValor')despSoma()});
+document.addEventListener('input',function(e){if(e.target&&(e.target.name==='desValor'||e.target.id==='orc-val'||e.target.id==='p-unit'))setTimeout(despSoma,0)});
 document.addEventListener('change',function(e){var t=e.target;if(t&&t.id==='fech-pag'){ui.fechPag=t.value||'';if(ui.fechForn)modalFornFech(ui.fechForn);return}if(!t.classList||!t.classList.contains('cid-filtro'))return;var fm=t.closest('form'),sel=fm&&fm.querySelector('select[name=fornecedor]');if(!sel)return;var at=sel.value;sel.innerHTML='<option value="">Escolha o fornecedor</option>'+fornOptions(at,t.value);sel.value=at});
 (function(){var anc=null,sel=false;
 function ids(){return [].map.call(document.querySelectorAll('#vs-body tr'),function(x){return x.dataset.id})}
@@ -4264,6 +4264,7 @@ function docSimples(o){
   if(p.entregas&&p.entregas.length)h+='<h4>Entregas</h4><ul>'+p.entregas.map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul>';
   if(p.equipe&&p.equipe.length)h+='<h4>Equipe'+(pes?' <small>('+pes+' pessoa'+(pes===1?'':'s')+')</small>':'')+'</h4><table><thead><tr><th class="q">Quantidade</th><th>Função</th></tr></thead><tbody>'+p.equipe.map(function(e){return '<tr><td class="q">'+esc(e.q)+'</td><td>'+esc(e.f)+'</td></tr>'}).join('')+'</tbody></table>';
   if(p.equip&&p.equip.length)h+='<h4>Equipamentos</h4><table><thead><tr><th class="q">Quantidade</th><th>Equipamento</th></tr></thead><tbody>'+p.equip.map(function(e){return '<tr><td class="q">'+esc(e.q)+'</td><td>'+esc(e.n)+'</td></tr>'}).join('')+'</tbody></table>';
+  if(o.valorServ!==undefined&&(o.despesas||[]).length)h+='<h4>Despesas operacionais</h4><table class="dc-tb"><tbody>'+o.despesas.map(function(x){return '<tr><td>'+esc(x.nome)+'</td><td class="q" style="text-align:right;white-space:nowrap">'+brl(x.valor)+'</td></tr>'}).join('')+'</tbody></table>';
   h+='<div class="dc-total"><span>Investimento</span><b>'+brl(o.valor)+'</b></div>';
   if(cl.length)h+='<h4>Condições</h4><ul class="dc-cl">'+cl.map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul>';
   if(pt.length)h+='<h4>Portfólio</h4><ul>'+pt.map(function(x){return '<li><b>'+esc(x.nome)+'</b>'+(x.link?': <a href="'+esc(x.link)+'" target="_blank" rel="noopener noreferrer">'+esc(x.link)+'</a>':'')+'</li>'}).join('')+'</ul>';
@@ -4424,9 +4425,11 @@ function docOrcamento(o){
   h+='<div class="dc-cli"><div><small>Cliente</small><b>'+esc(String(o.cliente).toUpperCase())+'</b>'+(d.marca?' <span>› '+esc(d.marca)+'</span>':'')+'</div><div><small>Validade da proposta</small><b>'+esc(fmt(iso(val)))+'</b></div></div>';
   h+='<h3 class="of-t">'+esc(o.titulo)+'</h3>';
   h+='<table class="of-tb"><thead><tr><th class="q">Qt.</th><th>Produto/Serviço</th><th>Detalhe do item</th><th class="r">Valor unitário</th><th class="r">Subtotal</th></tr></thead><tbody>';
-  if(!it.length)h+='<tr><td class="q">1</td><td>'+esc(o.titulo)+'</td><td></td><td class="r">'+brl(o.valor)+'</td><td class="r">'+brl(o.valor)+'</td></tr>';
+  var dsL=o.despesas||[],dsT=despTot(o),vServ=(Number(o.valor)||0)-(o.valorServ===undefined?0:dsT);
+  if(!it.length)h+='<tr><td class="q">1</td><td>'+esc(o.titulo)+'</td><td></td><td class="r">'+brl(vServ)+'</td><td class="r">'+brl(vServ)+'</td></tr>';
   it.forEach(function(x){var q=Number(x.q)||1;h+='<tr><td class="q">'+q+'</td><td>'+esc(p.produto||'Diária de Produção')+'</td><td><b>'+esc(dmPonto(x.data))+(x.uf?' | '+esc(x.uf):'')+'</b><br>'+esc(x.desc||'')+'</td><td class="r">'+brl(u)+'</td><td class="r">'+brl(q*u)+'</td></tr>'});
-  h+='<tr class="tot"><td colspan="4" class="r">Total</td><td class="r">'+brl(it.length?tot:o.valor)+'</td></tr><tr><td colspan="4" class="r">Valor líquido</td><td class="r"><b>'+brl(o.valor)+'</b></td></tr></tbody></table>';
+  if(o.valorServ!==undefined)dsL.forEach(function(x){h+='<tr><td class="q">1</td><td>Despesa operacional</td><td>'+esc(x.nome)+'</td><td class="r">'+brl(x.valor)+'</td><td class="r">'+brl(x.valor)+'</td></tr>'});
+  h+='<tr class="tot"><td colspan="4" class="r">Total</td><td class="r">'+brl(it.length?tot+(o.valorServ!==undefined?dsT:0):o.valor)+'</td></tr><tr><td colspan="4" class="r">Valor líquido</td><td class="r"><b>'+brl(o.valor)+'</b></td></tr></tbody></table>';
   return h+'</div>';
 }
 function docProposta(o){
@@ -4831,7 +4834,7 @@ function propHtml(V,cat,meio){
 }
 function modalOrcamento(id,cat,draft){
   var o=id?orc(id):null;if(id&&!o)return;
-  var d=draft||(o?Object.assign({cidade:o.cidade,valor:o.valor,responsavel:o.responsavel,despesas:o.despesas||[]},o.dados,propDraft(o.prop)):{});
+  var d=draft||(o?Object.assign({cidade:o.cidade,valor:(o.valorServ!==undefined?o.valorServ:o.valor),responsavel:o.responsavel,despesas:o.despesas||[]},o.dados,propDraft(o.prop)):{});
   modalDemanda(cat||(o?o.cat:'gravacao'),id||'',d,true);
 }
 function modalDemanda(cat,id,draft,orcMode){
@@ -4876,8 +4879,9 @@ function modalDemanda(cat,id,draft,orcMode){
   if(orcMode){
     var cats=DEM_MENU.concat(['geral']),cidSel=String(V('cidade','')),cids=cidadesForn(cidSel);
     var pre='<label for="orc-cat">Tipo de trabalho</label><select id="orc-cat" name="cat">'+cats.map(function(k){return '<option value="'+k+'"'+(k===cat?' selected':'')+'>'+(k==='geral'?'Demanda simples':DEM_CATS[k].t)+'</option>'}).join('')+'</select>';
-    var pos='<label for="orc-val">Valor do orçamento (R$)</label><input id="orc-val" name="valor" type="number" step="0.01" min="0" inputmode="decimal" required value="'+esc(V('valor',''))+'">';
+    var pos='<label for="orc-val">Valor do serviço (R$), sem as despesas</label><input id="orc-val" name="valor" type="number" step="0.01" min="0" inputmode="decimal" required value="'+esc(V('valor',''))+'"><p class="help" style="margin:4px 0 0">Total para o cliente, com as despesas: <b id="orc-tot">—</b></p>';
     openModal('<h3>'+esc(titulo)+'</h3><form data-form="orcamento" data-cat="'+cat+'" data-id="'+(id||'')+'">'+pre+h+propHtml(V,cat,despHtml((function(){if(dr.desNome!==undefined){var nn=[].concat(dr.desNome||[]),vv=[].concat(dr.desValor||[]);return nn.map(function(n,i){return {nome:n,valor:vv[i]}}).filter(function(x){return String(x.nome||'').trim()||Number(x.valor)})}return (dr.despesas||[]).slice()})()))+pos+'<div class="actions">'+cancelBtn()+'<button class="btn" type="submit">'+(id?'Salvar orçamento':'Enviar orçamento')+'</button></div></form>',true);
+    despSoma();
     return;
   }
   openModal('<h3>'+esc(titulo)+'</h3><form data-form="demanda" data-cat="'+cat+'" data-id="'+(id||'')+'"><input type="hidden" name="cat" value="'+cat+'">'+h+'<div class="actions">'+cancelBtn()+'<button class="btn" type="submit">'+(id?'Salvar':'Criar')+'</button></div></form>');
@@ -5764,8 +5768,9 @@ var forms={
     var prop={desc:String(fd.get('pDesc')||'').trim(),diarias:parseInt(fd.get('pDiarias'),10)||0,datas:String(fd.get('pDatas')||'').trim(),entregas:linhas(fd.get('pEntregas')),equipe:pares('eqQtd','eqFn','q','f'),equip:pares('geQtd','geNome','q','n'),clausulas:fd.getAll('pClaus').map(String),clausulasExtra:linhas(fd.get('pExtra')),portfolio:fd.getAll('pPort').map(String),marcas:fd.has('pMarcas')};
     (function(){var a=fd.getAll('itData'),u=fd.getAll('itUf'),t=fd.getAll('itDesc');if(a.length){prop.itens=a.map(function(d,i){return {q:1,data:String(d),uf:String(u[i]||''),desc:String(t[i]||'').trim()}});prop.unit=Number(fd.get('pUnit'))||0}})();
     var desp=(function(){var nn=fd.getAll('desNome'),vv=fd.getAll('desValor'),r=[];nn.forEach(function(n,i){n=String(n).trim();var v=Number(vv[i])||0;if(n||v)r.push({nome:n||'Despesa',valor:v})});return r})();
-    if(o){o.cat=cat;o.titulo=titulo;o.cliente=dados.cliente;o.cidade=cidade;o.valor=valor;o.responsavel=resp;o.dados=dados;o.prop=prop;o.despesas=desp;logAtv('Orçamento editado: '+titulo)}
-    else{var mx=0;S.orcamentos.forEach(function(q){if(q.num>mx)mx=q.num});S.orcamentos.push({id:uid(),num:mx+1,cat:cat,titulo:titulo,cliente:dados.cliente,cidade:cidade,valor:valor,responsavel:resp,status:'enviado',criadoEm:today(),dados:dados,prop:prop,despesas:desp});logAtv('Orçamento enviado: '+titulo+' ('+brl(valor)+')')}
+    var vServ=valor,dT=0;desp.forEach(function(x){dT+=x.valor});valor=Math.round((vServ+dT)*100)/100;
+    if(o){o.cat=cat;o.titulo=titulo;o.cliente=dados.cliente;o.cidade=cidade;o.valor=valor;o.valorServ=vServ;o.responsavel=resp;o.dados=dados;o.prop=prop;o.despesas=desp;logAtv('Orçamento editado: '+titulo)}
+    else{var mx=0;S.orcamentos.forEach(function(q){if(q.num>mx)mx=q.num});S.orcamentos.push({id:uid(),num:mx+1,cat:cat,titulo:titulo,cliente:dados.cliente,cidade:cidade,valor:valor,responsavel:resp,status:'enviado',criadoEm:today(),dados:dados,prop:prop,despesas:desp,valorServ:vServ});logAtv('Orçamento enviado: '+titulo+' ('+brl(valor)+')')}
     ui.tab='orc';ui.orcAba='ativos';
     closeModal();commit();toast(o?'Orçamento salvo.':'Orçamento enviado. Ele entra em Previstos.');
   },
