@@ -4121,7 +4121,7 @@ function vsPinta(tr,l){if(!tr)return;tr.classList.toggle('prob',vsTodos(l,'prob'
   (l.extra||[]).forEach(function(x,i){p(tr.querySelector('[data-vs=xs][data-i="'+i+'"]'),x);p(tr.querySelector('[data-vs=xl][data-i="'+i+'"]'),x)})}
 function vsXMarca(id,el,k){var c=vsAtual();if(!c)return;var l=c.linhas.filter(function(x){return x.id===id})[0],x=l&&l.extra&&l.extra[Number(el.dataset.i)];if(!x)return;vsSnap();x[k]=!x[k];save();el.classList.toggle('on',!!x[k]);el.setAttribute('aria-pressed',String(!!x[k]));vsPinta(el.closest('tr'),l);var kp=$('#vs-kpis');if(kp)kp.innerHTML=vsKpis(c)}
 var VS_SEL=[];
-var WD_VER='20261214-1900';
+var WD_VER='20261214-2040';
 function wdChecaVersao(){try{fetch('index.html?nv='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(h){var m=h.match(/var WD_VER='([^']+)'/);if(!m||m[1]===WD_VER||document.getElementById('wd-nova'))return;var b=document.createElement('div');b.id='wd-nova';b.setAttribute('role','status');b.style.cssText='position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:9999;background:#111;color:#fff;padding:10px 14px;border-radius:12px;font:600 14px/1.3 inherit;display:flex;gap:12px;align-items:center;box-shadow:0 8px 30px rgba(0,0,0,.3)';b.innerHTML='<span>Tem uma versão nova do Welldone OS.</span><button type="button" style="background:#fff;color:#111;border:0;border-radius:8px;padding:7px 12px;font:inherit;cursor:pointer">Atualizar agora</button>';b.querySelector('button').onclick=function(){location.replace(location.pathname+'?v='+m[1])};document.body.appendChild(b)}).catch(function(){})}catch(e){}}
 setTimeout(wdChecaVersao,4000);setInterval(wdChecaVersao,120000);
 document.addEventListener('input',function(e){if(e.target&&e.target.name==='desValor')despSoma()});
@@ -4792,7 +4792,7 @@ function propDraft(p){
   if(!p)return {};
   return {pDesc:p.desc||'',pDiarias:p.diarias||'',pDatas:p.datas||'',pEntregas:(p.entregas||[]).join('\n'),eqQtd:(p.equipe||[]).map(function(e){return e.q}),eqFn:(p.equipe||[]).map(function(e){return e.f}),geQtd:(p.equip||[]).map(function(e){return e.q}),geNome:(p.equip||[]).map(function(e){return e.n}),pClaus:p.clausulas||[],pExtra:(p.clausulasExtra||[]).join('\n'),pSet:'1',pPort:p.portfolio||[],pMarcas:p.marcas===false?'':'1',pMarcasSet:'1',itData:(p.itens||[]).map(function(x){return x.data}),itUf:(p.itens||[]).map(function(x){return x.uf}),itDesc:(p.itens||[]).map(function(x){return x.desc}),pUnit:p.unit||(p.itens&&p.itens.length?'1500':'')};
 }
-function propHtml(V,cat){
+function propHtml(V,cat,meio){
   var idn=idDe(),h='<details class="prop" open><summary>Detalhes da proposta</summary>';
   var itD=lista(V('itData',[])),itU=lista(V('itUf',[])),itT=lista(V('itDesc',[])),unit=V('pUnit','1500');
   var ep=cat==='edicao_put',ed=cat==='edicao';
@@ -4802,6 +4802,7 @@ function propHtml(V,cat){
     h+='<label for="p-unit">Valor unitário da diária (R$)</label><input id="p-unit" name="pUnit" type="number" step="0.01" min="0" inputmode="decimal" value="'+esc(unit)+'"><p class="help" id="imp-tot" style="margin:0">'+itD.length+' linha'+(itD.length===1?'':'s')+' × '+brl(Number(unit)||0)+' = '+brl(itD.length*(Number(unit)||0))+'. O valor do orçamento acompanha este total.</p>';
   }
   h+='</div>';}
+  h+=(meio||'');
   h+='<label for="p-desc">Descrição do trabalho</label><textarea id="p-desc" name="pDesc" rows="3" placeholder="Ex.: Campanha de Verão dos restaurantes do grupo. Shooting institucional e aftermovie.">'+esc(V('pDesc',''))+'</textarea>';
   if(!ed){h+='<div class="two"><div><label for="p-dia">Diárias</label><input id="p-dia" name="pDiarias" type="number" min="0" step="1" inputmode="numeric" value="'+esc(V('pDiarias',''))+'"></div><div><label for="p-dat">Datas</label><input id="p-dat" name="pDatas" autocomplete="off" value="'+esc(V('pDatas',''))+'" placeholder="A confirmar"></div></div>';
   h+='<label for="p-ent">Entregas (uma por linha)</label><textarea id="p-ent" name="pEntregas" rows="4" placeholder="45 fotos finais&#10;1 aftermovie geral">'+esc(V('pEntregas',''))+'</textarea>';}
@@ -4876,7 +4877,7 @@ function modalDemanda(cat,id,draft,orcMode){
     var cats=DEM_MENU.concat(['geral']),cidSel=String(V('cidade','')),cids=cidadesForn(cidSel);
     var pre='<label for="orc-cat">Tipo de trabalho</label><select id="orc-cat" name="cat">'+cats.map(function(k){return '<option value="'+k+'"'+(k===cat?' selected':'')+'>'+(k==='geral'?'Demanda simples':DEM_CATS[k].t)+'</option>'}).join('')+'</select>';
     var pos='<label for="orc-val">Valor do orçamento (R$)</label><input id="orc-val" name="valor" type="number" step="0.01" min="0" inputmode="decimal" required value="'+esc(V('valor',''))+'">';
-    openModal('<h3>'+esc(titulo)+'</h3><form data-form="orcamento" data-cat="'+cat+'" data-id="'+(id||'')+'">'+pre+h+propHtml(V,cat)+pos+despHtml((function(){if(dr.desNome!==undefined){var nn=[].concat(dr.desNome||[]),vv=[].concat(dr.desValor||[]);return nn.map(function(n,i){return {nome:n,valor:vv[i]}}).filter(function(x){return String(x.nome||'').trim()||Number(x.valor)})}return (dr.despesas||[]).slice()})())+'<div class="actions">'+cancelBtn()+'<button class="btn" type="submit">'+(id?'Salvar orçamento':'Enviar orçamento')+'</button></div></form>',true);
+    openModal('<h3>'+esc(titulo)+'</h3><form data-form="orcamento" data-cat="'+cat+'" data-id="'+(id||'')+'">'+pre+h+propHtml(V,cat,despHtml((function(){if(dr.desNome!==undefined){var nn=[].concat(dr.desNome||[]),vv=[].concat(dr.desValor||[]);return nn.map(function(n,i){return {nome:n,valor:vv[i]}}).filter(function(x){return String(x.nome||'').trim()||Number(x.valor)})}return (dr.despesas||[]).slice()})()))+pos+'<div class="actions">'+cancelBtn()+'<button class="btn" type="submit">'+(id?'Salvar orçamento':'Enviar orçamento')+'</button></div></form>',true);
     return;
   }
   openModal('<h3>'+esc(titulo)+'</h3><form data-form="demanda" data-cat="'+cat+'" data-id="'+(id||'')+'"><input type="hidden" name="cat" value="'+cat+'">'+h+'<div class="actions">'+cancelBtn()+'<button class="btn" type="submit">'+(id?'Salvar':'Criar')+'</button></div></form>');
